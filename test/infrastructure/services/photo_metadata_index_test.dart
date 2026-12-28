@@ -87,12 +87,15 @@ void main() {
   });
 
   test('reads the date and place of real files in the background', () async {
+    File(
+      '${directory.path}/IMG-20230704-WA0001.jpg',
+    ).writeAsStringSync('no EXIF');
     final file = File('${directory.path}/photo.jpg')
       ..writeAsBytesSync(base64Decode(_jpegWithExif));
     final photos = [
       PhotoEntry(file: file, date: DateTime(2020), sizeBytes: 1),
       PhotoEntry(
-        file: File('${directory.path}/missing.jpg'),
+        file: File('${directory.path}/IMG-20230704-WA0001.jpg'),
         date: DateTime(2020),
         sizeBytes: 1,
       ),
@@ -100,6 +103,7 @@ void main() {
     await load(PhotoMetadataIndex(cache: cache()), photos);
     expect(photos.first.captureDate, DateTime(2024, 12, 25, 14, 30));
     expect(photos.first.latitude, closeTo(48.2, 0.001));
-    expect(photos.last.captureDate, isNull);
+    // Nothing inside, so the name counts
+    expect(photos.last.captureDate, DateTime(2023, 7, 4));
   });
 }

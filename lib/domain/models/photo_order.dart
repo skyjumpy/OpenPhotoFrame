@@ -10,7 +10,8 @@ enum PhotoOrder {
   /// Random. Every photo comes once before any repeats, newer ones rather early.
   shuffle,
 
-  /// By the date a photo was taken, or else the date of its file.
+  /// By the date a photo was taken (also from its name), or else the date of its
+  /// file.
   date,
 
   /// By file name, with numbers in order (IMG_2 before IMG_10).

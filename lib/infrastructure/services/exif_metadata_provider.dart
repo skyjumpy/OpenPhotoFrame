@@ -3,9 +3,11 @@ import 'dart:typed_data';
 import 'package:exif_reader/exif_reader.dart';
 import 'package:logging/logging.dart';
 import '../../domain/interfaces/metadata_provider.dart';
+import '../../domain/models/file_name_date.dart';
 import '../../domain/models/media_type.dart';
 
 /// MetadataProvider that extracts EXIF data (capture date, GPS) from photos.
+/// Without a capture date inside the file, the one in the file name is used.
 /// Only reads the first 512KB of the file for performance (EXIF is typically at the start).
 class ExifMetadataProvider implements MetadataProvider {
   ExifMetadataProvider({this.maxBytes = 512 * 1024});
@@ -21,6 +23,15 @@ class ExifMetadataProvider implements MetadataProvider {
 
   @override
   Future<ExifMetadata> getExifMetadata(File file) async {
+    final exif = await _readExif(file);
+    if (exif.captureDate != null) return exif;
+    return ExifMetadata(
+      captureDate: dateFromFileName(file.path),
+      location: exif.location,
+    );
+  }
+
+  Future<ExifMetadata> _readExif(File file) async {
     if (isVideoFile(file.path)) return const ExifMetadata(); // Has no EXIF data
     try {
       // Only read first 512KB - EXIF is typically at the start of the file,

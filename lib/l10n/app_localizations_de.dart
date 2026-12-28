@@ -101,7 +101,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get photoOrderDateSubtitle =>
-      'Bei Videos und Fotos ohne dieses Datum zählt das Datum der Datei';
+      'Fehlt es, zählt das Datum im Dateinamen, sonst das Datum der Datei';
 
   @override
   String get photoOrderName => 'Dateiname';
