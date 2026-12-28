@@ -41,6 +41,7 @@ void main() {
         onNext: () => events.add('next'),
         onPrevious: () => events.add('previous'),
         onOpenSettings: () => events.add('settings'),
+        onLongPress: () => events.add('longPress'),
         onZoomStart: () => events.add('zoomStart'),
         onZoomEnd: () => events.add('zoomEnd'),
       ),
@@ -249,6 +250,43 @@ void main() {
     expect(offset(tester).dx, closeTo((1600 * 2.5 - 800) / 2, 5));
     expect(offset(tester).dy, 450);
     expect(tester.getTopLeft(photo).dx, closeTo(0, 5));
+  });
+
+  group('long press', () {
+    testWidgets('works anywhere and is not also a tap', (tester) async {
+      await pumpLayer(tester);
+      for (final x in [50.0, 400.0, 750.0]) {
+        await tester.longPressAt(Offset(x, 300));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      expect(events, ['longPress', 'longPress', 'longPress']);
+    });
+
+    testWidgets('does nothing while zoomed', (tester) async {
+      await pumpLayer(tester);
+      await doubleTap(tester, _center);
+      await tester.longPressAt(_center);
+      expect(events, isNot(contains('longPress')));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('two resting fingers can still pinch', (tester) async {
+      await pumpLayer(tester);
+      final left = await tester.startGesture(const Offset(350, 300));
+      await tester.pump(const Duration(milliseconds: 100));
+      final right = await tester.startGesture(const Offset(450, 300));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 5; i++) {
+        await left.moveBy(const Offset(-20, 0));
+        await right.moveBy(const Offset(20, 0));
+        await tester.pump();
+      }
+      expect(events, ['zoomStart']);
+      await left.up();
+      await right.up();
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 
   testWidgets('loads a sharper image of limited size, and frees it',

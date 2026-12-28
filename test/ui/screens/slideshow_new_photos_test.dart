@@ -40,6 +40,9 @@ class _Repository implements PhotoRepository {
   Future<void> reinitialize() async {}
 
   @override
+  Future<bool> deletePhoto(PhotoEntry photo) async => false;
+
+  @override
   void dispose() => _controller.close();
 }
 

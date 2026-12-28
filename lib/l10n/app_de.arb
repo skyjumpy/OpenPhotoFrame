@@ -257,5 +257,11 @@
   "screenOrientationPortraitUp": "Hoch",
   "screenOrientationPortraitDown": "Hoch gedreht",
   "screenOrientationLandscapeLeft": "Quer",
-  "screenOrientationLandscapeRight": "Quer gedreht"
+  "screenOrientationLandscapeRight": "Quer gedreht",
+  
+  "deletePhoto": "Foto löschen",
+  "deletePhotoTitle": "Dieses Foto löschen?",
+  "deletePhotoText": "Es wird endgültig von diesem Rahmen gelöscht. Wird der Ordner synchronisiert, zum Beispiel mit Syncthing, verschwindet es auch auf den anderen Geräten.",
+  "deletePhotoConfirm": "Löschen",
+  "deletePhotoFailed": "Das Foto konnte nicht gelöscht werden. Möglicherweise darf die App in diesem Ordner nichts ändern."
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 import '../../domain/interfaces/photo_repository.dart';
@@ -49,6 +50,7 @@ class HybridPhotoRepository implements PhotoRepository {
   static const _rescanDelay = Duration(milliseconds: 500);
   
   // MediaStore mode resources
+  Map<String, String> _assetIds = {}; // By file path
   String? _selectedAlbumId;
   bool _mediaStoreListenerRegistered = false;
 
@@ -344,11 +346,13 @@ class HybridPhotoRepository implements PhotoRepository {
       
       // Convert AssetEntity to PhotoEntry
       final newPhotos = <PhotoEntry>[];
+      final assetIds = <String, String>{};
       
       for (final asset in assets) {
         // Get the actual file
         final file = await asset.file;
         if (file == null) continue;
+        assetIds[file.path] = asset.id;
         
         // Preserve existing PhotoEntry instances
         final existingIndex = _photos.indexWhere((p) => p.file.path == file.path);
@@ -377,6 +381,7 @@ class HybridPhotoRepository implements PhotoRepository {
       }
       
       _photos = newPhotos;
+      _assetIds = assetIds;
       _log.info("Scanned ${_photos.length} photos from MediaStore.");
       _photosController.add(null);
       
@@ -430,6 +435,50 @@ class HybridPhotoRepository implements PhotoRepository {
   // ============================================================
   // Common
   // ============================================================
+
+  @override
+  Future<bool> deletePhoto(PhotoEntry photo) async {
+    final path = photo.file.path;
+    try {
+      final deleted = _useMediaStore
+          ? await _deleteFromMediaStore(path)
+          : await _deleteFile(photo.file);
+      if (!deleted) return false;
+    } catch (e) {
+      _log.warning("Could not delete $path", e);
+      return false;
+    }
+
+    _log.info("Deleted $path");
+    _photos = _photos.where((p) => p.file.path != path).toList();
+    // A scan that is running now may still have seen the file
+    if (_runningScan != null) _scanAgain = true;
+    if (!_photosController.isClosed) _photosController.add(null);
+    return true;
+  }
+
+  Future<bool> _deleteFile(File file) async {
+    if (!await file.exists()) return true;
+    try {
+      await file.delete();
+    } on FileSystemException {
+      // Shared folders need a permission on Android 10 and older. Ask for it
+      // only now, because the app's own folder works without.
+      if (!Platform.isAndroid) rethrow;
+      if (!await Permission.storage.request().isGranted) rethrow;
+      await file.delete();
+    }
+    return true;
+  }
+
+  Future<bool> _deleteFromMediaStore(String path) async {
+    final id = _assetIds[path];
+    if (id == null) return false;
+    // Needed on Android 10 and older. Newer versions ask the user themselves.
+    await Permission.storage.request();
+    final deleted = await PhotoManager.editor.deleteWithIds([id]);
+    return deleted.contains(id);
+  }
 
   bool _isImage(String path) {
     final lower = path.toLowerCase();

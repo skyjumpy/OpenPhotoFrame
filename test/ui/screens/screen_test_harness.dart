@@ -14,7 +14,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final _png = base64Decode(
+final testPng = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 );
 
@@ -36,12 +36,12 @@ class _SlowFile extends Fake implements File {
   final Duration loadTime;
 
   @override
-  Future<int> length() async => _png.length;
+  Future<int> length() async => testPng.length;
 
   @override
   Future<Uint8List> readAsBytes() async {
     await Future<void>.delayed(loadTime);
-    return _png;
+    return testPng;
   }
 }
 
@@ -67,7 +67,7 @@ class FakePhotoService extends ChangeNotifier implements PhotoService {
   PhotoEntry? nextPhoto() => PhotoEntry(
     file: _SlowFile('/photo_${served++}.png', loadTime),
     date: DateTime(2026),
-    sizeBytes: _png.length,
+    sizeBytes: testPng.length,
   );
 
   @override
