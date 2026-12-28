@@ -242,6 +242,90 @@ abstract class AppLocalizations {
   /// **'Transition time'**
   String get transitionDuration;
 
+  /// No description provided for @photoOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo order'**
+  String get photoOrder;
+
+  /// No description provided for @photoOrderShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get photoOrderShuffle;
+
+  /// No description provided for @photoOrderShuffleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every photo comes once before any repeats, newer ones usually earlier'**
+  String get photoOrderShuffleSubtitle;
+
+  /// No description provided for @photoOrderDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date taken'**
+  String get photoOrderDate;
+
+  /// No description provided for @photoOrderDateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a date taken, the one in the file name counts, or else that of the file'**
+  String get photoOrderDateSubtitle;
+
+  /// No description provided for @photoOrderName.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get photoOrderName;
+
+  /// No description provided for @photoOrderNameSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers are in order: IMG_2 comes before IMG_10'**
+  String get photoOrderNameSubtitle;
+
+  /// No description provided for @photoOrderPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get photoOrderPlace;
+
+  /// No description provided for @photoOrderPlaceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos from the same place come together, those without a place come last'**
+  String get photoOrderPlaceSubtitle;
+
+  /// No description provided for @photoOrderStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with'**
+  String get photoOrderStart;
+
+  /// No description provided for @photoOrderOldestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest'**
+  String get photoOrderOldestFirst;
+
+  /// No description provided for @photoOrderNewestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get photoOrderNewestFirst;
+
+  /// No description provided for @photoOrderAToZ.
+  ///
+  /// In en, this message translates to:
+  /// **'A to Z'**
+  String get photoOrderAToZ;
+
+  /// No description provided for @photoOrderZToA.
+  ///
+  /// In en, this message translates to:
+  /// **'Z to A'**
+  String get photoOrderZToA;
+
   /// No description provided for @showNewPhotosFirst.
   ///
   /// In en, this message translates to:
@@ -251,7 +335,7 @@ abstract class AppLocalizations {
   /// No description provided for @showNewPhotosFirstSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Newly arrived photos come first, then the random order continues'**
+  /// **'Newly arrived photos come first, then the chosen order continues'**
   String get showNewPhotosFirstSubtitle;
 
   /// No description provided for @newPhotoDuration.
@@ -271,6 +355,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only'**
   String get fillLandscapePhotosSubtitle;
+
+  /// No description provided for @pairPortraitPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait photos in pairs'**
+  String get pairPortraitPhotos;
+
+  /// No description provided for @pairPortraitPhotosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows two portrait photos side by side'**
+  String get pairPortraitPhotosSubtitle;
 
   /// No description provided for @fillScreen.
   ///

@@ -14,7 +14,7 @@ class GpsCoordinates {
 /// Represents EXIF metadata extracted from a photo.
 /// All fields are optional since EXIF data may not be present.
 class ExifMetadata {
-  /// Original capture date from EXIF (DateTimeOriginal)
+  /// Original capture date from EXIF (DateTimeOriginal), or from the file name
   final DateTime? captureDate;
   /// GPS coordinates
   final GpsCoordinates? location;

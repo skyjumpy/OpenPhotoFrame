@@ -41,7 +41,7 @@ void main() {
         onNext: () => events.add('next'),
         onPrevious: () => events.add('previous'),
         onOpenSettings: () => events.add('settings'),
-        onLongPress: () => events.add('longPress'),
+        onLongPress: (_) => events.add('longPress'),
         onZoomStart: () => events.add('zoomStart'),
         onZoomEnd: () => events.add('zoomEnd'),
       ),

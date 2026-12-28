@@ -37,3 +37,7 @@ bool canChoosePhotoFit({
     aspectRatio != null &&
     aspectRatio > 1 &&
     (aspectRatio / screenSize.aspectRatio - 1).abs() > 0.01;
+
+/// True for photos clearly higher than wide. Square ones don't count.
+bool isPortraitPhoto(double? aspectRatio) =>
+    aspectRatio != null && aspectRatio * _squareTolerance <= 1;

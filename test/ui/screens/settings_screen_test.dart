@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_photo_frame/domain/models/photo_order.dart';
 import 'package:open_photo_frame/ui/screens/settings_screen.dart';
 
 import 'screen_test_harness.dart';
@@ -77,6 +78,37 @@ void main() {
     expect(config.fillLandscapePhotos, isFalse);
     await tap(tester, find.text('Fill the screen with landscape photos'));
     expect(config.fillLandscapePhotos, isTrue);
+  });
+
+  testWidgets('pairs of portrait photos are off until chosen', (tester) async {
+    final config = MemoryConfig();
+    await openSettings(tester, config);
+
+    expect(config.pairPortraitPhotos, isFalse);
+    await tap(tester, find.text('Portrait photos in pairs'));
+    expect(config.pairPortraitPhotos, isTrue);
+  });
+
+  testWidgets('the photo order and its direction are saved', (tester) async {
+    final config = MemoryConfig();
+    await openSettings(tester, config);
+
+    expect(config.photoOrder, PhotoOrder.shuffle);
+    expect(find.text('Start with'), findsNothing);
+
+    await tap(tester, find.text('Date taken'));
+    await tap(tester, find.text('Newest'));
+    expect(config.photoOrder, PhotoOrder.date);
+    expect(config.photoOrderReversed, isTrue);
+
+    await tap(tester, find.text('File name'));
+    expect(config.photoOrder, PhotoOrder.name);
+    expect(config.photoOrderReversed, isFalse);
+    expect(find.text('Z to A'), findsOneWidget);
+
+    await tap(tester, find.text('Place'));
+    expect(config.photoOrder, PhotoOrder.place);
+    expect(find.text('Start with'), findsNothing);
   });
 
   testWidgets('settings for new photos are saved', (tester) async {

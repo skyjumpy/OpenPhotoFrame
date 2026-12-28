@@ -8,6 +8,8 @@ import '../../domain/interfaces/sync_provider.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/photo_fit.dart';
+import 'photo_shape_reader.dart';
 
 /// Factory function type that creates a SyncProvider from current config
 typedef SyncProviderFactory = SyncProvider Function();
@@ -33,6 +35,14 @@ class SyncStatus {
   final Object? error;
 }
 
+/// What was on the screen at one time: a photo, or a pair of portrait photos.
+class _HistoryStep {
+  _HistoryStep(this.photo);
+
+  PhotoEntry photo;
+  PhotoEntry? partner;
+}
+
 class PhotoService extends ChangeNotifier {
   final SyncProviderFactory _syncProviderFactory;
   final PlaylistStrategy _playlistStrategy;
@@ -52,10 +62,10 @@ class PhotoService extends ChangeNotifier {
   SyncStatus? _syncStatus;
   
   // History management
-  final List<PhotoEntry> _history = [];
+  final List<_HistoryStep> _history = [];
   int _historyIndex = -1;
   
-  // Newly arrived pictures, waiting to be shown before the shuffle resumes
+  // Newly arrived pictures, waiting to be shown before the normal order resumes
   static const maxWaitingNewPhotos = 20;
   final List<PhotoEntry> _newPhotos = [];
   Set<String> _knownPaths = {};
@@ -79,6 +89,12 @@ class PhotoService extends ChangeNotifier {
         _repository = repository,
         _configProvider = configProvider,
         _storageProvider = storageProvider;
+
+  OrderedPlaylistStrategy? get _orderedStrategy =>
+      switch (_playlistStrategy) {
+        final OrderedPlaylistStrategy strategy => strategy,
+        _ => null,
+      };
 
   Stream<void> get onPhotosChanged => _photosChangedController.stream;
 
@@ -104,6 +120,7 @@ class PhotoService extends ChangeNotifier {
       _photosChangedController.add(null);
     });
     await _repository.initialize();
+    await _orderedStrategy?.prepare(_repository.photos);
     _rememberCurrentPhotos();
     
     // 2. Listen for directory changes
@@ -162,6 +179,8 @@ class PhotoService extends ChangeNotifier {
     
     // 1. Reset slideshow state (history is no longer valid)
     _resetState();
+    
+    _orderedStrategy?.reset();
     
     // 2. Reinitialize repository with new directory
     _isReinitializing = true;
@@ -223,7 +242,7 @@ class PhotoService extends ChangeNotifier {
     _log.info("${arrived.length} new photo(s) arrived");
     _newPhotos.addAll(arrived);
     // After a large delivery show only the latest ones. The others are part of
-    // the normal shuffle.
+    // the normal order.
     if (_newPhotos.length > maxWaitingNewPhotos) {
       _newPhotos.removeRange(0, _newPhotos.length - maxWaitingNewPhotos);
     }
@@ -354,6 +373,7 @@ class PhotoService extends ChangeNotifier {
       if (photo.unplayable) continue;
       if (!photo.file.existsSync()) continue; // Deleted in the meantime
       _addToHistory(photo);
+      _orderedStrategy?.markShown(photo);
       _isShowingNewPhoto = true;
       return photo;
     }
@@ -362,7 +382,7 @@ class PhotoService extends ChangeNotifier {
 
   void _addToHistory(PhotoEntry photo) {
     photo.lastShown = DateTime.now();
-    _history.add(photo);
+    _history.add(_HistoryStep(photo));
     // Limit history size to prevent memory leaks (keep last 50)
     if (_history.length > 50) _history.removeAt(0);
     _historyIndex = _history.length - 1;
@@ -372,8 +392,18 @@ class PhotoService extends ChangeNotifier {
   /// not lead to an empty screen.
   void _removeMissingFromHistory() {
     final paths = _repository.photos.map((p) => p.file.path).toSet();
+    bool isMissing(PhotoEntry? photo) => !paths.contains(photo?.file.path);
     for (var i = _history.length - 1; i >= 0; i--) {
-      if (paths.contains(_history[i].file.path)) continue;
+      final step = _history[i];
+      if (isMissing(step.partner)) step.partner = null;
+      if (!isMissing(step.photo)) continue;
+      final partner = step.partner;
+      if (partner != null) {
+        // The other photo of the pair stays
+        step.photo = partner;
+        step.partner = null;
+        continue;
+      }
       _history.removeAt(i);
       if (i <= _historyIndex) _historyIndex--;
     }
@@ -384,10 +414,10 @@ class PhotoService extends ChangeNotifier {
     if (_historyIndex < _history.length - 1) {
       _historyIndex++;
       _isShowingNewPhoto = false;
-      return _history[_historyIndex];
+      return _history[_historyIndex].photo;
     }
 
-    // 2. Newly arrived pictures come before the shuffle
+    // 2. Newly arrived pictures come before the normal order
     final newPhoto = nextNewPhoto();
     if (newPhoto != null) return newPhoto;
     _isShowingNewPhoto = false;
@@ -407,19 +437,69 @@ class PhotoService extends ChangeNotifier {
     if (_historyIndex < 0) return null;
     if (_historyIndex > 0) {
       _historyIndex--;
-      return _history[_historyIndex];
+      return _history[_historyIndex].photo;
     }
     // If we are at the start, stay there
-    return _history[_historyIndex];
+    return _history[_historyIndex].photo;
   }
   
+  /// Returns the second portrait photo to show next to [photo], which was just
+  /// returned by [nextPhoto], [previousPhoto] or [nextNewPhoto]. Null if
+  /// [photo] is shown alone.
+  ///
+  /// Newly arrived photos are paired with each other first. Going back in the
+  /// history shows the same pairs again.
+  Future<PhotoEntry?> partnerFor(PhotoEntry photo) async {
+    if (_historyIndex < 0) return null;
+    final step = _history[_historyIndex];
+    if (step.photo.file.path != photo.file.path) return null;
+
+    await _readShape(photo);
+    for (final newPhoto in _newPhotos.toList()) {
+      await _readShape(newPhoto);
+    }
+
+    final partner = step.partner;
+    if (partner != null && !partner.unplayable) return partner;
+    // Only the latest step is still open, the others stay as they were shown.
+    // It may also be gone or have got a partner while the shapes were read.
+    if (_history.lastOrNull != step || !_isPairable(photo)) return null;
+
+    bool isSuitable(PhotoEntry candidate) =>
+        candidate.file.path != photo.file.path &&
+        _isPairable(candidate);
+
+    final newPartner = _newPhotos.where(isSuitable).firstOrNull;
+    if (newPartner != null) {
+      _newPhotos.remove(newPartner);
+      _orderedStrategy?.markShown(newPartner);
+      _isShowingNewPhoto = true;
+    }
+    final found = newPartner ??
+        _orderedStrategy?.nextPartner(_repository.photos, isSuitable);
+    if (found == null || !found.file.existsSync()) return null;
+    found.lastShown = DateTime.now();
+    return step.partner = found;
+  }
+
+  bool _isPairable(PhotoEntry photo) =>
+      !photo.isVideo &&
+      !photo.unplayable &&
+      isPortraitPhoto(photo.aspectRatio);
+
+  Future<void> _readShape(PhotoEntry photo) async {
+    if (photo.isShapeRead) return;
+    final aspectRatio = await readAspectRatio(photo.file);
+    if (!photo.isShapeRead) photo.aspectRatio = aspectRatio;
+  }
+
   /// Returns what to show instead of [photo], which this device can't show, and
   /// leaves [photo] out from now on. With [backwards] the search goes back in
   /// the history. Returns null if there is nothing else.
   PhotoEntry? replaceUnplayable(PhotoEntry photo, {bool backwards = false}) {
     photo.unplayable = true;
     for (var i = _history.length - 1; i >= 0; i--) {
-      if (!identical(_history[i], photo)) continue;
+      if (!identical(_history[i].photo, photo)) continue;
       _history.removeAt(i);
       if (i < _historyIndex || (i == _historyIndex && !backwards)) {
         _historyIndex--;
@@ -431,7 +511,7 @@ class PhotoService extends ChangeNotifier {
     if (backwards && _history.isNotEmpty) {
       _historyIndex = 0;
       _isShowingNewPhoto = false;
-      return _history.first;
+      return _history.first.photo;
     }
     return nextPhoto();
   }

@@ -14,6 +14,7 @@ import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/sync_provider.dart';
 import '../../domain/models/slide_duration.dart';
+import '../../domain/models/photo_order.dart';
 import '../../infrastructure/repositories/hybrid_photo_repository.dart';
 import '../../infrastructure/services/photo_service.dart';
 import '../../infrastructure/services/native_updater_service.dart';
@@ -79,8 +80,11 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
 
   late int _slideDurationSeconds;
   late double _transitionDurationSeconds;
+  late PhotoOrder _photoOrder;
+  late bool _photoOrderReversed;
   late bool _blurBorders;
   late bool _fillLandscapePhotos;
+  late bool _pairPortraitPhotos;
   late bool _showNewPhotosFirst;
   late int _newPhotoDurationSeconds;
   late String _syncType;
@@ -165,8 +169,11 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     final config = context.read<ConfigProvider>();
     _slideDurationSeconds = config.slideDurationSeconds;
     _transitionDurationSeconds = (config.transitionDurationMs / 1000.0).clamp(0.5, 5.0);
+    _photoOrder = config.photoOrder;
+    _photoOrderReversed = config.photoOrderReversed;
     _blurBorders = config.blurBorders;
     _fillLandscapePhotos = config.fillLandscapePhotos;
+    _pairPortraitPhotos = config.pairPortraitPhotos;
     _showNewPhotosFirst = config.showNewPhotosFirst;
     _newPhotoDurationSeconds = config.newPhotoDurationSeconds;
     // Without a sync source: local_folder if a folder is set, otherwise
@@ -349,8 +356,11 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     final config = context.read<ConfigProvider>();
     config.slideDurationSeconds = _slideDurationSeconds;
     config.transitionDurationMs = (_transitionDurationSeconds * 1000).round();
+    config.photoOrder = _photoOrder;
+    config.photoOrderReversed = _photoOrderReversed;
     config.blurBorders = _blurBorders;
     config.fillLandscapePhotos = _fillLandscapePhotos;
+    config.pairPortraitPhotos = _pairPortraitPhotos;
     config.showNewPhotosFirst = _showNewPhotosFirst;
     config.newPhotoDurationSeconds = _newPhotoDurationSeconds;
     config.syncIntervalMinutes = _syncIntervalMinutes;
@@ -736,6 +746,51 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
                   : null,
             ),
           ),
+          SettingsRow(
+            title: l10n.photoOrder,
+            subtitle: switch (_photoOrder) {
+              PhotoOrder.shuffle => l10n.photoOrderShuffleSubtitle,
+              PhotoOrder.date => l10n.photoOrderDateSubtitle,
+              PhotoOrder.name => l10n.photoOrderNameSubtitle,
+              PhotoOrder.place => l10n.photoOrderPlaceSubtitle,
+            },
+            stacked: true,
+            control: SettingsChoices<PhotoOrder>(
+              fill: true,
+              selected: _photoOrder,
+              onSelected: (value) => _change(() {
+                // Another order starts with its usual direction
+                if (value != _photoOrder) _photoOrderReversed = false;
+                _photoOrder = value;
+              }),
+              choices: [
+                SettingsChoice(PhotoOrder.shuffle, l10n.photoOrderShuffle),
+                SettingsChoice(PhotoOrder.date, l10n.photoOrderDate),
+                SettingsChoice(PhotoOrder.name, l10n.photoOrderName),
+                SettingsChoice(PhotoOrder.place, l10n.photoOrderPlace),
+              ],
+            ),
+          ),
+          if (_photoOrder.hasDirection)
+            SettingsRow(
+              title: l10n.photoOrderStart,
+              stacked: narrow,
+              control: SettingsChoices<bool>(
+                fill: narrow,
+                selected: _photoOrderReversed,
+                onSelected: (value) =>
+                    _change(() => _photoOrderReversed = value),
+                choices: _photoOrder == PhotoOrder.date
+                    ? [
+                        SettingsChoice(false, l10n.photoOrderOldestFirst),
+                        SettingsChoice(true, l10n.photoOrderNewestFirst),
+                      ]
+                    : [
+                        SettingsChoice(false, l10n.photoOrderAToZ),
+                        SettingsChoice(true, l10n.photoOrderZToA),
+                      ],
+              ),
+            ),
           SettingsSwitchRow(
             title: l10n.showNewPhotosFirst,
             subtitle: l10n.showNewPhotosFirstSubtitle,
@@ -762,6 +817,12 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
             subtitle: l10n.fillLandscapePhotosSubtitle,
             value: _fillLandscapePhotos,
             onChanged: (value) => _change(() => _fillLandscapePhotos = value),
+          ),
+          SettingsSwitchRow(
+            title: l10n.pairPortraitPhotos,
+            subtitle: l10n.pairPortraitPhotosSubtitle,
+            value: _pairPortraitPhotos,
+            onChanged: (value) => _change(() => _pairPortraitPhotos = value),
           ),
           SettingsSwitchRow(
             title: l10n.blurBorders,

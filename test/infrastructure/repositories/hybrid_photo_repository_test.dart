@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/interfaces/config_provider.dart';
 import 'package:open_photo_frame/domain/models/photo_fit.dart';
+import 'package:open_photo_frame/domain/models/photo_order.dart';
 import 'package:open_photo_frame/domain/interfaces/metadata_provider.dart';
 import 'package:open_photo_frame/domain/interfaces/storage_provider.dart';
 import 'package:open_photo_frame/domain/models/photo_entry.dart';
@@ -48,10 +49,28 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set fillLandscapePhotos(bool value) {}
 
   @override
+  bool get pairPortraitPhotos => false;
+
+  @override
+  set pairPortraitPhotos(bool value) {}
+
+  @override
   PhotoFit? getPhotoFit(String path) => null;
 
   @override
   void setPhotoFit(String path, PhotoFit? value) {}
+
+  @override
+  PhotoOrder get photoOrder => PhotoOrder.shuffle;
+
+  @override
+  set photoOrder(PhotoOrder value) {}
+
+  @override
+  bool get photoOrderReversed => false;
+
+  @override
+  set photoOrderReversed(bool value) {}
 
   @override
   bool get blurBorders => true;

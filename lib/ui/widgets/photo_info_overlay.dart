@@ -75,7 +75,7 @@ class PhotoInfoOverlay extends StatelessWidget {
     // Build info lines
     final List<String> infoLines = [];
     
-    // Add capture date only if available from EXIF (no fallback to file date)
+    // Add capture date only if known from EXIF or the file name (no fallback to file date)
     if (photo.captureDate != null) {
       infoLines.add(_formatDate(photo.captureDate!));
     }

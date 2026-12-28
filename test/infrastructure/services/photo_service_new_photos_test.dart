@@ -66,6 +66,28 @@ class FirstPhotoStrategy implements PlaylistStrategy {
   PhotoEntry? nextPhoto(List<PhotoEntry> photos) => photos.firstOrNull;
 }
 
+class RecordingStrategy extends FirstPhotoStrategy
+    implements OrderedPlaylistStrategy {
+  final calls = <String>[];
+
+  @override
+  Future<void> prepare(List<PhotoEntry> photos) async =>
+      calls.add('prepare ${photos.length}');
+
+  @override
+  void markShown(PhotoEntry photo) =>
+      calls.add('shown ${photo.file.path.split('/').last}');
+
+  @override
+  void reset() => calls.add('reset');
+
+  @override
+  PhotoEntry? nextPartner(
+    List<PhotoEntry> photos,
+    bool Function(PhotoEntry) isSuitable,
+  ) => null;
+}
+
 void main() {
   late Directory tempDir;
   late FakeRepository repository;
@@ -120,6 +142,24 @@ void main() {
     expect(service.isShowingNewPhoto, isTrue);
     expect(service.nextPhoto(), old);
     expect(service.isShowingNewPhoto, isFalse);
+  });
+
+  test('tells the photo order about new pictures and other folders', () async {
+    final strategy = RecordingStrategy();
+    final ordered = PhotoService(
+      syncProviderFactory: NoOpSyncService.new,
+      playlistStrategy: strategy,
+      repository: repository,
+      configProvider: config,
+      storageProvider: storage,
+    );
+    await ordered.initialize();
+    repository.update([old, photo('a.jpg')]);
+    ordered.nextPhoto();
+    ordered.nextPhoto();
+    storage.directoryChanged.add(null);
+    await pumpEventQueue();
+    expect(strategy.calls, ['prepare 1', 'shown a.jpg', 'reset']);
   });
 
   test('skips new pictures that vanish while waiting', () {

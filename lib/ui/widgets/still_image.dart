@@ -47,8 +47,8 @@ class StillImage extends ImageProvider<StillImage> {
 
 /// A small, already blurred and darkened copy of [source].
 ///
-/// Used behind videos: a live blur would be calculated again for every single
-/// video frame, which a photo frame can't keep up with.
+/// Used behind photos and videos. A live blur would be calculated again for
+/// every single frame on screen, which a photo frame can't keep up with.
 @immutable
 class BlurredBackdropImage extends ImageProvider<BlurredBackdropImage> {
   const BlurredBackdropImage(this.source);
