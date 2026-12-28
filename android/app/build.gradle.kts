@@ -37,7 +37,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.micw.openphotoframe"
+        // Own id so the fork installs beside the original app. The namespace above
+        // stays unchanged, so component names keep the io.github.micw prefix.
+        applicationId = "io.github.skyjumpy.openphotoframe"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24

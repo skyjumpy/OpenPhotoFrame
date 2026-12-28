@@ -11,6 +11,7 @@ import '../../domain/interfaces/config_provider.dart';
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/sync_provider.dart';
+import '../../domain/models/slide_duration.dart';
 import '../../infrastructure/repositories/hybrid_photo_repository.dart';
 import '../../infrastructure/services/photo_service.dart';
 import '../../infrastructure/services/native_updater_service.dart';
@@ -43,7 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     minute: 0,
   );
 
-  late int _slideDurationMinutes;
+  late int _slideDurationSeconds;
   late double _transitionDurationSeconds;
   late bool _blurBorders;
   late String _syncType;
@@ -126,7 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     
     final config = context.read<ConfigProvider>();
-    _slideDurationMinutes = (config.slideDurationSeconds / 60).round().clamp(1, 15);
+    _slideDurationSeconds = config.slideDurationSeconds;
     _transitionDurationSeconds = (config.transitionDurationMs / 1000.0).clamp(0.5, 5.0);
     _blurBorders = config.blurBorders;
     // Default sync type: app_folder on Android, local_folder on Desktop
@@ -314,7 +315,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         _syncType == 'nextcloud_link' && 
         newNextcloudUrl.isNotEmpty;
     
-    config.slideDurationSeconds = _slideDurationMinutes * 60;
+    config.slideDurationSeconds = _slideDurationSeconds;
     config.transitionDurationMs = (_transitionDurationSeconds * 1000).round();
     config.blurBorders = _blurBorders;
     // app_folder and local_folder both use empty activeSourceType (no sync)
@@ -401,17 +402,23 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           _buildSectionHeader(AppLocalizations.of(context)!.sectionSlideshow),
           const SizedBox(height: 8),
           
-          // Slide Duration
+          // Slide Duration (5 seconds - 15 minutes). The slider moves over the
+          // list of steps, because the steps are not evenly spaced.
           _buildSliderSetting(
             icon: Icons.timer,
             title: AppLocalizations.of(context)!.slideDuration,
-            value: _slideDurationMinutes.toDouble(),
-            min: 1,
-            max: 15,
-            divisions: 14,
-            unit: AppLocalizations.of(context)!.unitMinutes,
+            value: nearestSlideDurationIndex(_slideDurationSeconds).toDouble(),
+            min: 0,
+            max: (slideDurationSteps.length - 1).toDouble(),
+            divisions: slideDurationSteps.length - 1,
+            unit: _slideDurationSeconds % 60 == 0
+                ? AppLocalizations.of(context)!.unitMinutes
+                : AppLocalizations.of(context)!.unitSeconds,
+            formatValue: (_) => _slideDurationSeconds % 60 == 0
+                ? '${_slideDurationSeconds ~/ 60}'
+                : '$_slideDurationSeconds',
             onChanged: (value) {
-              setState(() => _slideDurationMinutes = value.round());
+              setState(() => _slideDurationSeconds = slideDurationSteps[value.round()]);
             },
           ),
           

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import '../../infrastructure/services/native_screen_control_service.dart';
 import '../../infrastructure/services/geocoding_service.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/slide_duration.dart';
 import '../widgets/photo_slide.dart';
 import '../widgets/clock_overlay.dart';
 import '../widgets/photo_info_overlay.dart';
@@ -173,7 +175,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _isPaused = true;
     
     print('⏸️ App paused - stopping timers and wakelock');
-    _timer?.cancel();
+    _stopTimer();
     _scheduleTimer?.cancel();
     WakelockPlus.disable();
   }
@@ -406,23 +408,41 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   void _startTimer() {
     _timer?.cancel();
     final config = context.read<ConfigProvider>();
-    final slideDuration = Duration(seconds: config.slideDurationSeconds);
-    _timer = Timer.periodic(slideDuration, (timer) {
-      _nextSlide();
+    final slideDuration = Duration(
+      seconds: max(config.slideDurationSeconds, minSlideDurationSeconds),
+    );
+    // One-shot timer that is re-armed once the next photo is on screen. With a
+    // periodic timer and a short duration, a photo that takes longer to decode
+    // than the slide duration would be superseded before it is ever shown.
+    late final Timer timer;
+    timer = Timer(slideDuration, () async {
+      try {
+        await _nextSlide();
+      } finally {
+        // Skip if the slideshow was paused or restarted in the meantime
+        if (mounted && identical(_timer, timer)) _startTimer();
+      }
     });
+    _timer = timer;
   }
 
-  void _nextSlide() {
+  /// Stops auto-advance, also if a photo is being loaded right now.
+  void _stopTimer() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  Future<void> _nextSlide() async {
     final service = context.read<PhotoService>();
     final photo = service.nextPhoto();
     
     if (photo != null && photo.file.path != _currentPhoto?.file.path) {
-      _transitionTo(photo);
+      await _transitionTo(photo);
     }
   }
 
   void _manualNavigation(bool forward) {
-    _timer?.cancel(); // Stop auto-advance
+    _stopTimer(); // Stop auto-advance
     
     final service = context.read<PhotoService>();
     final photo = forward ? service.nextPhoto() : service.previousPhoto();
@@ -437,7 +457,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   }
 
   void _openSettings() {
-    _timer?.cancel(); // Stop auto-advance while in settings
+    _stopTimer(); // Stop auto-advance while in settings
     
     Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => const SettingsScreen()),
@@ -620,7 +640,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     // Stop Keep Alive service if it was running
     KeepAliveService.stopService();
     
-    _timer?.cancel();
+    _stopTimer();
     _photosSubscription?.cancel();
     _scheduleSubscription?.cancel();
     _scheduleTimer?.cancel();
