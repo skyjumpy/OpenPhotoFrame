@@ -8,7 +8,8 @@ import 'photo_slide.dart';
 /// Touch layer of the slideshow, including zoom.
 ///
 /// Not zoomed: tap left/right edge or swipe to navigate, tap the center to
-/// open the settings, pinch anywhere or double tap the center to zoom in.
+/// open the settings, pinch anywhere or double tap the center to zoom in,
+/// long press anywhere for the actions of the photo.
 ///
 /// Zoomed: drag to move around, pinch to change the zoom, tap to zoom out.
 /// After [idleTimeout] without a touch the photo zooms out by itself, so an
@@ -24,6 +25,7 @@ class PhotoZoomLayer extends StatefulWidget {
     required this.onNext,
     required this.onPrevious,
     required this.onOpenSettings,
+    required this.onLongPress,
     required this.onZoomStart,
     required this.onZoomEnd,
     this.fit = PhotoFit.whole,
@@ -42,6 +44,7 @@ class PhotoZoomLayer extends StatefulWidget {
   final VoidCallback onNext;
   final VoidCallback onPrevious;
   final VoidCallback onOpenSettings;
+  final VoidCallback onLongPress;
 
   /// Called when the photo leaves its normal size.
   final VoidCallback onZoomStart;
@@ -260,11 +263,13 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
     }
     _pointerCount++;
     if (_pointerCount > 1) _multiTouch = true;
+    if (_pointerCount == 2) setState(() {}); // Turns off the long press
     _idleTimer?.cancel();
   }
 
   void _onPointerUp(PointerEvent event) {
     _pointerCount = math.max(0, _pointerCount - 1);
+    if (_pointerCount == 1) setState(() {});
     if (_pointerCount == 0 && _isZoomed) _restartIdleTimer();
   }
 
@@ -384,6 +389,9 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _onTap(onTap),
+        // Off with two fingers down, or holding them still before a pinch
+        // would count as a long press
+        onLongPress: _isZoomed || _pointerCount > 1 ? null : widget.onLongPress,
         onDoubleTapDown: doubleTap
             ? (details) {
                 final box = context.findRenderObject()! as RenderBox;

@@ -7,6 +7,7 @@ import 'package:open_photo_frame/domain/interfaces/config_provider.dart';
 import 'package:open_photo_frame/domain/models/photo_fit.dart';
 import 'package:open_photo_frame/domain/interfaces/metadata_provider.dart';
 import 'package:open_photo_frame/domain/interfaces/storage_provider.dart';
+import 'package:open_photo_frame/domain/models/photo_entry.dart';
 import 'package:open_photo_frame/infrastructure/repositories/hybrid_photo_repository.dart';
 
 class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
@@ -359,5 +360,58 @@ void main() {
       expect(pollingRepository.photos.single, same(knownEntry));
       expect(notifications, 2);
     });
+
+    test('deletes the file of a picture', () async {
+      final a = File('${tempDir.path}/a.jpg')..writeAsStringSync('image');
+      final b = File('${tempDir.path}/b.jpg')..writeAsStringSync('image');
+      await repository.initialize();
+      var notifications = 0;
+      repository.onPhotosChanged.listen((_) => notifications++);
+
+      expect(await repository.deletePhoto(repository.photos.first), isTrue);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(a.existsSync(), isFalse);
+      expect(b.existsSync(), isTrue);
+      expect(repository.photos.single.file.path, b.path);
+      expect(notifications, greaterThan(0));
+    });
+
+    test('a picture that is already gone counts as deleted', () async {
+      final file = File('${tempDir.path}/a.jpg')..writeAsStringSync('image');
+      await repository.initialize();
+      final entry = repository.photos.single;
+      file.deleteSync();
+
+      expect(await repository.deletePhoto(entry), isTrue);
+      expect(repository.photos, isEmpty);
+    });
+
+    test('keeps a picture that cannot be deleted', () async {
+      File('${tempDir.path}/a.jpg').writeAsStringSync('image');
+      await repository.initialize();
+      final entry = PhotoEntry(
+        file: _LockedFile(repository.photos.single.file.path),
+        date: DateTime(2026),
+        sizeBytes: 5,
+      );
+
+      expect(await repository.deletePhoto(entry), isFalse);
+      expect(repository.photos, hasLength(1));
+    });
   });
+}
+
+class _LockedFile extends Fake implements File {
+  _LockedFile(this.path);
+
+  @override
+  final String path;
+
+  @override
+  Future<bool> exists() async => true;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) async =>
+      throw FileSystemException('Permission denied', path);
 }
