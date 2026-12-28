@@ -8,16 +8,21 @@ import '../../domain/interfaces/metadata_provider.dart';
 import '../../domain/models/photo_entry.dart';
 import 'app_state_file.dart';
 import 'exif_metadata_provider.dart';
+import 'photo_shape_reader.dart';
 
 // Based on PhotoMetadataIndexer by Michael Taylor (mtayloooor),
 // https://github.com/mtayloooor/OpenPhotoFrame, GPL-3.0.
 
+/// What is read from a photo, see [PhotoEntry.aspectRatio] for the shape.
+typedef PhotoMetadata = ({ExifMetadata exif, double? aspectRatio});
+
 /// Reads the metadata of the files at [paths]: one result per path, in order.
 typedef MetadataBatchReader =
-    Future<List<ExifMetadata>> Function(List<String> paths);
+    Future<List<PhotoMetadata>> Function(List<String> paths);
 
 /// Loads the metadata of all photos in the background, for orders that depend
-/// on it. Otherwise it is only loaded when a photo is shown.
+/// on it, and for pairs of portrait photos. Otherwise it is only loaded when a
+/// photo is shown.
 ///
 /// The results are kept in a file, so that every photo is read only once.
 class PhotoMetadataIndex {
@@ -38,24 +43,30 @@ class PhotoMetadataIndex {
   bool _isRunning = false;
   bool _isDisposed = false;
 
+  /// True if all dates and places are there. The shapes may still be missing.
   static bool isComplete(List<PhotoEntry> photos) =>
       photos.every((photo) => photo.exifLoaded);
 
+  static bool _isDone(PhotoEntry photo) =>
+      photo.exifLoaded && photo.isShapeRead;
+
   /// Fills in what is already known from earlier.
   Future<void> loadKnown(List<PhotoEntry> photos) async {
-    if (isComplete(photos)) return;
+    if (photos.every(_isDone)) return;
     final known = await _cache.load();
     if (known == null) return;
     for (final photo in photos) {
-      if (photo.exifLoaded) continue;
+      if (_isDone(photo)) continue;
       final values = known[photo.file.path];
-      if (values is! List || values.length != 5) continue;
-      final [modified, size, captured, latitude, longitude] = values;
+      if (values is! List || values.length != 6) continue;
+      final [modified, size, captured, latitude, longitude, shape] = values;
       // The file was changed since then
       if (modified != photo.date.millisecondsSinceEpoch ||
           size != photo.sizeBytes) {
         continue;
       }
+      if (!photo.isShapeRead) photo.aspectRatio = (shape as num?)?.toDouble();
+      if (photo.exifLoaded) continue;
       photo.setExifMetadata(
         captureDate: captured is int
             ? DateTime.fromMillisecondsSinceEpoch(captured)
@@ -69,7 +80,7 @@ class PhotoMetadataIndex {
   /// Starts to load what is missing for [photos], unless that is already
   /// running. Returns at once.
   void ensureLoaded(List<PhotoEntry> photos) {
-    if (_isRunning || _isDisposed || isComplete(photos)) return;
+    if (_isRunning || _isDisposed || photos.every(_isDone)) return;
     _isRunning = true;
     unawaited(() async {
       try {
@@ -84,7 +95,7 @@ class PhotoMetadataIndex {
 
   Future<void> _load(List<PhotoEntry> photos) async {
     await loadKnown(photos);
-    final missing = photos.where((photo) => !photo.exifLoaded).toList();
+    final missing = photos.where((photo) => !_isDone(photo)).toList();
     if (missing.isEmpty) return;
     _log.info('Reading the metadata of ${missing.length} photos');
 
@@ -95,11 +106,14 @@ class PhotoMetadataIndex {
         for (final photo in batch) photo.file.path,
       ]);
       for (final (index, photo) in batch.indexed) {
-        if (photo.exifLoaded) continue; // Shown in the meantime
+        final (:exif, :aspectRatio) = results[index];
+        // Unless it was shown in the meantime
+        if (!photo.isShapeRead) photo.aspectRatio = aspectRatio;
+        if (photo.exifLoaded) continue;
         photo.setExifMetadata(
-          captureDate: results[index].captureDate,
-          latitude: results[index].location?.latitude,
-          longitude: results[index].location?.longitude,
+          captureDate: exif.captureDate,
+          latitude: exif.location?.latitude,
+          longitude: exif.location?.longitude,
         );
       }
       if ((start + batchSize) % _saveEvery == 0) await _save(photos);
@@ -110,25 +124,30 @@ class PhotoMetadataIndex {
 
   Future<void> _save(List<PhotoEntry> photos) => _cache.save({
     for (final photo in photos)
-      if (photo.exifLoaded)
+      if (_isDone(photo))
         photo.file.path: [
           photo.date.millisecondsSinceEpoch,
           photo.sizeBytes,
           photo.captureDate?.millisecondsSinceEpoch,
           photo.latitude,
           photo.longitude,
+          photo.aspectRatio,
         ],
   });
 
   void dispose() => _isDisposed = true;
 }
 
-Future<List<ExifMetadata>> _readInIsolate(List<String> paths) =>
+Future<List<PhotoMetadata>> _readInIsolate(List<String> paths) =>
     Isolate.run(() async {
       final provider = ExifMetadataProvider(
         maxBytes: ExifMetadataProvider.minExifBytes,
       );
       return [
-        for (final path in paths) await provider.getExifMetadata(File(path)),
+        for (final path in paths)
+          (
+            exif: await provider.getExifMetadata(File(path)),
+            aspectRatio: await readAspectRatio(File(path)),
+          ),
       ];
     });

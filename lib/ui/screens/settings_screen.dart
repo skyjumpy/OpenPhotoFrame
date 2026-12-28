@@ -81,6 +81,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   late bool _photoOrderReversed;
   late bool _blurBorders;
   late bool _fillLandscapePhotos;
+  late bool _pairPortraitPhotos;
   late bool _showNewPhotosFirst;
   late int _newPhotoDurationSeconds;
   late String _syncType;
@@ -169,6 +170,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _photoOrderReversed = config.photoOrderReversed;
     _blurBorders = config.blurBorders;
     _fillLandscapePhotos = config.fillLandscapePhotos;
+    _pairPortraitPhotos = config.pairPortraitPhotos;
     _showNewPhotosFirst = config.showNewPhotosFirst;
     _newPhotoDurationSeconds = config.newPhotoDurationSeconds;
     // Without a sync source: local_folder if a folder is set, otherwise
@@ -355,6 +357,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     config.photoOrderReversed = _photoOrderReversed;
     config.blurBorders = _blurBorders;
     config.fillLandscapePhotos = _fillLandscapePhotos;
+    config.pairPortraitPhotos = _pairPortraitPhotos;
     config.showNewPhotosFirst = _showNewPhotosFirst;
     config.newPhotoDurationSeconds = _newPhotoDurationSeconds;
     config.syncIntervalMinutes = _syncIntervalMinutes;
@@ -811,6 +814,12 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
             subtitle: l10n.fillLandscapePhotosSubtitle,
             value: _fillLandscapePhotos,
             onChanged: (value) => _change(() => _fillLandscapePhotos = value),
+          ),
+          SettingsSwitchRow(
+            title: l10n.pairPortraitPhotos,
+            subtitle: l10n.pairPortraitPhotosSubtitle,
+            value: _pairPortraitPhotos,
+            onChanged: (value) => _change(() => _pairPortraitPhotos = value),
           ),
           SettingsSwitchRow(
             title: l10n.blurBorders,

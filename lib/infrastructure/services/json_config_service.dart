@@ -297,6 +297,14 @@ class JsonConfigService extends ConfigProvider {
   }
 
   @override
+  bool get pairPortraitPhotos => _config['pair_portrait_photos'] ?? false;
+
+  @override
+  set pairPortraitPhotos(bool value) {
+    _config['pair_portrait_photos'] = value;
+  }
+
+  @override
   PhotoFit? getPhotoFit(String path) {
     final fits = _config['photo_fits'] as Map<String, dynamic>?;
     return PhotoFit.values.asNameMap()[fits?[path]];

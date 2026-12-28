@@ -150,6 +150,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Schneidet die Ränder gleichmäßig ab. Zum Ändern bei einem einzelnen Foto den Finger darauf halten';
 
   @override
+  String get pairPortraitPhotos => 'Hochformat-Fotos zu zweit';
+
+  @override
+  String get pairPortraitPhotosSubtitle =>
+      'Zeigt zwei Hochformat-Fotos nebeneinander';
+
+  @override
   String get fillScreen => 'Bildschirm füllen';
 
   @override

@@ -93,12 +93,16 @@ class PhotoOrderStrategy implements OrderedPlaylistStrategy {
         reset();
       }
     }
-    if (_order.needsMetadata) await _metadata.loadKnown(availablePhotos);
+    if (_order.needsMetadata || _config.pairPortraitPhotos) {
+      await _metadata.loadKnown(availablePhotos);
+    }
   }
 
   @override
   PhotoEntry? nextPhoto(List<PhotoEntry> availablePhotos) {
     if (availablePhotos.isEmpty) return null;
+    // The shapes of the photos are needed to find a partner
+    if (_config.pairPortraitPhotos) _metadata.ensureLoaded(availablePhotos);
     final orderChanged = _followSetting();
     final photo = _order == PhotoOrder.shuffle
         ? _nextRandom(availablePhotos)

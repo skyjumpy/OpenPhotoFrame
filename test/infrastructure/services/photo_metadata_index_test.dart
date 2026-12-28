@@ -30,9 +30,12 @@ void main() {
       batches.add(paths);
       return [
         for (final _ in paths)
-          ExifMetadata(
-            captureDate: DateTime(2010, 5),
-            location: const GpsCoordinates(48, 16),
+          (
+            exif: ExifMetadata(
+              captureDate: DateTime(2010, 5),
+              location: const GpsCoordinates(48, 16),
+            ),
+            aspectRatio: 0.75,
           ),
       ];
     },
@@ -66,6 +69,7 @@ void main() {
     expect(PhotoMetadataIndex.isComplete(again), isTrue);
     expect(again.last.captureDate, DateTime(2010, 5));
     expect(again.last.latitude, 48);
+    expect(again.last.aspectRatio, 0.75);
 
     // Only what was added or changed is read
     final changed = [

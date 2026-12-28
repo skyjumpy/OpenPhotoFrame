@@ -49,6 +49,12 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set fillLandscapePhotos(bool value) {}
 
   @override
+  bool get pairPortraitPhotos => false;
+
+  @override
+  set pairPortraitPhotos(bool value) {}
+
+  @override
   PhotoFit? getPhotoFit(String path) => null;
 
   @override

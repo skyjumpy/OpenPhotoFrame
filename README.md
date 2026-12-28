@@ -15,6 +15,7 @@ OpenPhotoFrame is a free, open-source slideshow app that syncs photos from your 
 - **📁 Local First** – Works offline, photos are cached locally
 - **✨ New Pictures First** – Newly arrived photos are shown right away, then the chosen order resumes
 - **🔀 Photo Order** – Random with every photo once before any repeats, or by date taken, file name or place. The position survives a restart. Based on the photo order by [Michael Taylor](https://github.com/mtayloooor/OpenPhotoFrame), the date from file names on [LibrePhotoFrame](https://github.com/saimonn/LibrePhotoFrame) by Simon Séhier
+- **👥 Portrait Pairs** – Optionally shows two portrait photos side by side on a landscape screen. Idea from [LibrePhotoFrame](https://github.com/saimonn/LibrePhotoFrame) by Simon Séhier
 - **⚙️ Simple Settings** – Configure slide duration, transition speed, and sync interval
 - **🌙 Always On** – Designed to run 24/7 as a dedicated photo frame
 - **🔒 Privacy First** – Your photos stay on your server, no third-party cloud required
@@ -128,6 +129,7 @@ Available settings:
 | Time per photo | How long each photo is shown (5 sec - 15 min) |
 | Transition time | Crossfade animation speed (0.5-5 sec) |
 | Fill the screen with landscape photos | Crops landscape photos evenly around the center. Square and portrait photos are always shown whole. Can be changed for a single photo by holding a finger on it |
+| Portrait photos in pairs | Shows two portrait photos side by side on a landscape screen. Off by default |
 | Photo source | Photos on the device, the app folder, or Nextcloud/WebDAV |
 | Sync Interval | Auto-sync frequency (disabled, or 5-60 min) |
 | Delete Orphaned Files | Remove local photos deleted from server |
