@@ -55,7 +55,7 @@ class PhotoService extends ChangeNotifier {
   final List<PhotoEntry> _history = [];
   int _historyIndex = -1;
   
-  // Newly arrived pictures, waiting to be shown before the shuffle resumes
+  // Newly arrived pictures, waiting to be shown before the normal order resumes
   static const maxWaitingNewPhotos = 20;
   final List<PhotoEntry> _newPhotos = [];
   Set<String> _knownPaths = {};
@@ -79,6 +79,12 @@ class PhotoService extends ChangeNotifier {
         _repository = repository,
         _configProvider = configProvider,
         _storageProvider = storageProvider;
+
+  OrderedPlaylistStrategy? get _orderedStrategy =>
+      switch (_playlistStrategy) {
+        final OrderedPlaylistStrategy strategy => strategy,
+        _ => null,
+      };
 
   Stream<void> get onPhotosChanged => _photosChangedController.stream;
 
@@ -104,6 +110,7 @@ class PhotoService extends ChangeNotifier {
       _photosChangedController.add(null);
     });
     await _repository.initialize();
+    await _orderedStrategy?.prepare(_repository.photos);
     _rememberCurrentPhotos();
     
     // 2. Listen for directory changes
@@ -162,6 +169,8 @@ class PhotoService extends ChangeNotifier {
     
     // 1. Reset slideshow state (history is no longer valid)
     _resetState();
+    
+    _orderedStrategy?.reset();
     
     // 2. Reinitialize repository with new directory
     _isReinitializing = true;
@@ -223,7 +232,7 @@ class PhotoService extends ChangeNotifier {
     _log.info("${arrived.length} new photo(s) arrived");
     _newPhotos.addAll(arrived);
     // After a large delivery show only the latest ones. The others are part of
-    // the normal shuffle.
+    // the normal order.
     if (_newPhotos.length > maxWaitingNewPhotos) {
       _newPhotos.removeRange(0, _newPhotos.length - maxWaitingNewPhotos);
     }
@@ -354,6 +363,7 @@ class PhotoService extends ChangeNotifier {
       if (photo.unplayable) continue;
       if (!photo.file.existsSync()) continue; // Deleted in the meantime
       _addToHistory(photo);
+      _orderedStrategy?.markShown(photo);
       _isShowingNewPhoto = true;
       return photo;
     }
@@ -387,7 +397,7 @@ class PhotoService extends ChangeNotifier {
       return _history[_historyIndex];
     }
 
-    // 2. Newly arrived pictures come before the shuffle
+    // 2. Newly arrived pictures come before the normal order
     final newPhoto = nextNewPhoto();
     if (newPhoto != null) return newPhoto;
     _isShowingNewPhoto = false;

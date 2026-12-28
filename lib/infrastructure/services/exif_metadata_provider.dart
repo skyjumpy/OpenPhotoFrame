@@ -8,10 +8,16 @@ import '../../domain/models/media_type.dart';
 /// MetadataProvider that extracts EXIF data (capture date, GPS) from photos.
 /// Only reads the first 512KB of the file for performance (EXIF is typically at the start).
 class ExifMetadataProvider implements MetadataProvider {
+  ExifMetadataProvider({this.maxBytes = 512 * 1024});
+
+  /// Enough for nearly all photos: in a JPEG file the EXIF block is one of the
+  /// first ones and has at most 64KB.
+  static const int minExifBytes = 128 * 1024;
+
   final _log = Logger('ExifMetadataProvider');
   
   /// Maximum bytes to read for EXIF data (512KB ensures we catch all GPS data)
-  static const int _maxExifBytes = 512 * 1024;
+  final int maxBytes;
 
   @override
   Future<ExifMetadata> getExifMetadata(File file) async {
@@ -21,7 +27,7 @@ class ExifMetadataProvider implements MetadataProvider {
       // except in HEIC, where it can be anywhere
       final bytes = isHeicFile(file.path)
           ? await file.readAsBytes()
-          : await _readFirstBytes(file, _maxExifBytes);
+          : await _readFirstBytes(file, maxBytes);
       final exifResult = await readExifFromBytes(bytes);
 
       if (exifResult.tags.isEmpty) {
