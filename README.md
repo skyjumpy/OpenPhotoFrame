@@ -57,13 +57,13 @@ When enabled, the app checks the latest GitHub release roughly every 8 hours:
 Device Owner is Android's device-management mode. It is what lets the app install updates without any confirmation dialog. It can only be set on a device with **no accounts** (e.g. right after a factory reset), via ADB:
 
 ```bash
-adb shell dpm set-device-owner io.github.micw.openphotoframe/.ScreenAdminReceiver
+adb shell dpm set-device-owner io.github.skyjumpy.openphotoframe/io.github.micw.openphotoframe.ScreenAdminReceiver
 ```
 
 Then enable **Settings → Automatic updates → Install without confirmation**. To remove it again later:
 
 ```bash
-adb shell dpm remove-active-admin io.github.micw.openphotoframe/.ScreenAdminReceiver
+adb shell dpm remove-active-admin io.github.skyjumpy.openphotoframe/io.github.micw.openphotoframe.ScreenAdminReceiver
 ```
 
 > Updates only install over an existing app when signed with the same key. The project's reproducible builds ensure the GitHub APKs match the F-Droid signing key, so switching between them keeps your data.

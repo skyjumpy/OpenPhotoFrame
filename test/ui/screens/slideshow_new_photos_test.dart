@@ -2,20 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:open_photo_frame/domain/interfaces/config_provider.dart';
-import 'package:open_photo_frame/domain/interfaces/metadata_provider.dart';
 import 'package:open_photo_frame/domain/interfaces/photo_repository.dart';
 import 'package:open_photo_frame/domain/interfaces/playlist_strategy.dart';
 import 'package:open_photo_frame/domain/interfaces/storage_provider.dart';
 import 'package:open_photo_frame/domain/models/photo_entry.dart';
-import 'package:open_photo_frame/infrastructure/services/json_config_service.dart';
 import 'package:open_photo_frame/infrastructure/services/noop_sync_service.dart';
 import 'package:open_photo_frame/infrastructure/services/photo_service.dart';
 import 'package:open_photo_frame/ui/screens/slideshow_screen.dart';
 import 'package:open_photo_frame/ui/widgets/photo_slide.dart';
-import 'package:provider/provider.dart';
+
+import 'screen_test_harness.dart';
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -56,11 +54,6 @@ class _Storage implements StorageProvider {
   Stream<void> get onDirectoryChanged => const Stream.empty();
 }
 
-class _Metadata implements MetadataProvider {
-  @override
-  Future<ExifMetadata> getExifMetadata(File file) async => const ExifMetadata();
-}
-
 class _FirstPhotoStrategy implements PlaylistStrategy {
   @override
   String get id => 'first';
@@ -73,6 +66,8 @@ class _FirstPhotoStrategy implements PlaylistStrategy {
 }
 
 void main() {
+  setUp(setUpScreenTest);
+
   testWidgets('new pictures interrupt the shuffle, then it resumes', (tester) async {
     final tempDir = Directory.systemTemp.createTempSync('slideshow_test_');
     addTearDown(() => tempDir.deleteSync(recursive: true));
@@ -86,11 +81,10 @@ void main() {
     final a = photo('a.png', 2010);
     final b = photo('b.png', 2011);
     final repository = _Repository()..photos = [old];
-    final config = JsonConfigService()
+    final config = MemoryConfig()
       ..syncIntervalMinutes = 0
       ..slideDurationSeconds = 600
       ..transitionDurationMs = 100
-      ..blurBorders = false
       ..showClock = false
       ..newPhotoDurationSeconds = 30;
 
@@ -108,24 +102,14 @@ void main() {
       expect(shown(), name);
     }
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<ConfigProvider>.value(value: config),
-          Provider<MetadataProvider>.value(value: _Metadata()),
-          ChangeNotifierProvider<PhotoService>(
-            create: (_) => PhotoService(
-              syncProviderFactory: NoOpSyncService.new,
-              playlistStrategy: _FirstPhotoStrategy(),
-              repository: repository,
-              configProvider: config,
-              storageProvider: _Storage(),
-            ),
-          ),
-        ],
-        child: const MaterialApp(home: SlideshowScreen()),
-      ),
+    final service = PhotoService(
+      syncProviderFactory: NoOpSyncService.new,
+      playlistStrategy: _FirstPhotoStrategy(),
+      repository: repository,
+      configProvider: config,
+      storageProvider: _Storage(),
     );
+    await tester.pumpWidget(testApp(config, service, const SlideshowScreen()));
     await expectShown('old.png');
 
     // Shown right away, although the current slide has minutes left
@@ -140,6 +124,7 @@ void main() {
 
     // Remove the screen and let the background sync loop end
     await tester.pumpWidget(const SizedBox());
+    service.dispose();
     await tester.pump(const Duration(minutes: 1));
   });
 }
