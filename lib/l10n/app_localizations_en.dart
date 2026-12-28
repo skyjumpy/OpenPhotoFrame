@@ -158,13 +158,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicePhotosSubtitle =>
-      'Photos that are already on the frame, for example from Syncthing';
+      'Photos and albums from Android\'s photo library';
 
   @override
-  String get localFolder => 'Local Folder';
+  String get localFolder => 'Local folder';
 
   @override
-  String get localFolderSubtitle => 'Use photos from a local folder';
+  String get localFolderSubtitle =>
+      'Photos from a folder you choose, for example DCIM with Syncthing';
 
   @override
   String get nextcloud => 'Nextcloud';

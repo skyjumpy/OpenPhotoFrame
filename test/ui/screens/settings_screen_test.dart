@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/ui/screens/settings_screen.dart';
 
@@ -88,6 +89,46 @@ void main() {
     expect(find.text('open'), findsOneWidget);
     expect(config.scheduleEnabled, isTrue);
     expect(config.nightStartMinute, 15);
+  });
+
+  // Answers the Android photo permission dialog: 3 is granted, 2 is denied
+  void answerPhotoPermission(WidgetTester tester, int answer) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.fluttercandies/photo_manager'),
+      (call) async => call.method == 'requestPermissionExtend' ? answer : null,
+    );
+  }
+
+  testWidgets('the local folder on Android starts with DCIM and is kept', (
+    tester,
+  ) async {
+    answerPhotoPermission(tester, 3);
+    final config = MemoryConfig();
+    await openSettings(tester, config);
+    await tap(tester, find.text('Photo source'));
+    await tap(tester, find.text('Local folder'));
+    expect(find.text('/storage/emulated/0/DCIM'), findsOneWidget);
+    await tap(tester, find.text('Back to slideshow'));
+    expect(config.activeSourceType, '');
+    expect(config.customPhotoPath, '/storage/emulated/0/DCIM');
+
+    // Opening the settings again and leaving them must not lose the folder
+    await tap(tester, find.text('open'));
+    await tap(tester, find.text('Back to slideshow'));
+    expect(config.customPhotoPath, '/storage/emulated/0/DCIM');
+  });
+
+  testWidgets('without photo permission the local folder is not selected', (
+    tester,
+  ) async {
+    answerPhotoPermission(tester, 2);
+    final config = MemoryConfig();
+    await openSettings(tester, config);
+    await tap(tester, find.text('Photo source'));
+    await tap(tester, find.text('Local folder'));
+    expect(find.text('Photo permission denied'), findsOneWidget);
+    await tap(tester, find.text('Back to slideshow'));
+    expect(config.customPhotoPath, isNull);
   });
 
   for (final size in const [
