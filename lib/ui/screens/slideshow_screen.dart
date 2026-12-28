@@ -86,6 +86,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   // Completes when all videos that are no longer shown are closed
   Future<void> _videoReleased = Future.value();
   
+  // The next slide, loaded while the current one is shown
+  _PreparedSlide? _prepared;
+  
   // Transaction ID to cancel outdated transitions
   int _transitionId = 0;
   
@@ -195,6 +198,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     
     print('⏸️ App paused - stopping timers and wakelock');
     _stopTimer();
+    _releasePrepared();
     _scheduleTimer?.cancel();
     WakelockPlus.disable();
   }
@@ -279,6 +283,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     if (mounted) {
       setState(() => _isDisplayOff = false);
       _updateVideo();
+      _prepareNextSlide();
       _showNewPhotosIfWaiting();
     }
   }
@@ -333,6 +338,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       if (mounted) {
         setState(() => _isDisplayOff = true);
         _updateVideo();
+        _releasePrepared();
         // Only the current photo is needed until the morning
         PaintingBinding.instance.imageCache.clear();
       }
@@ -349,6 +355,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       if (mounted) {
         setState(() => _isDisplayOff = false);
         _updateVideo();
+        _prepareNextSlide();
         _showNewPhotosIfWaiting();
       }
     } else if (!isNight && !_isDisplayOff && NativeScreenControlService.isSupported) {
@@ -407,7 +414,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
         // Only react if the current photo is no longer in the list
         // This handles: directory change, photo deleted
         if (_currentPhoto != null && photoService.containsPhoto(_currentPhoto!)) {
-          // Current photo still exists - do nothing, keep displaying it
+          // Current photo still exists - keep displaying it
+          _prepareNextSlide(); // The next one may be gone
           return;
         }
         
@@ -441,6 +449,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       // No photos available anymore - show empty state
       _stopTimer();
       _transitionId++; // Drop a photo change that is still loading
+      _releasePrepared();
       setState(() {
         _slides.forEach(_disposeSlide);
         _slides.clear();
@@ -468,6 +477,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     });
     _timer = timer;
     _updateVideo();
+    _prepareNextSlide();
   }
 
   /// How much longer the current slide stays. Videos end the slide themselves,
@@ -545,6 +555,46 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     if (next != null) _transitionTo(next);
   }
 
+  /// Loads the next slide while the current one is shown, so that the change
+  /// comes on time and a swipe is answered at once. At most one slide is kept,
+  /// and none while nobody can see the slideshow.
+  Future<void> _prepareNextSlide() async {
+    final current = _slides.lastOrNull;
+    // Loading during a transition would make it stutter
+    if (current == null || !current.isSettled) return;
+    if (_timer == null || _isPaused || _isDisplayOff) return;
+
+    final photo = context.read<PhotoService>().peekNextPhoto();
+    final path = photo?.file.path;
+    if (_prepared != null &&
+        _prepared!.photo.file.path == path &&
+        _prepared!.screenSize == _screenSize) {
+      return;
+    }
+    _releasePrepared();
+    if (photo == null || path == current.photo.file.path) return;
+    // Its first frame needs the video decoder, which small devices have only
+    // once. HEIC pictures use the same decoder.
+    if (current.photo.isVideo &&
+        !current.photo.unplayable &&
+        (photo.isVideo || isHeicFile(photo.file.path))) {
+      return;
+    }
+
+    final prepared = _prepared = _PreparedSlide(photo, _screenSize!);
+    try {
+      await _loadSlideImages(photo, prepared.screenSize, keepIn: prepared);
+    } catch (e) {
+      // Tried again, and handled, when it is its turn
+      _log.info('Failed to load ${photo.file.path} in advance: $e');
+    }
+  }
+
+  void _releasePrepared() {
+    _prepared?.release();
+    _prepared = null;
+  }
+
   void _releaseVideo(_SlideItem slide) {
     final video = slide.video;
     if (video == null) return;
@@ -605,6 +655,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   void _onZoomStart() {
     _isZoomed = true;
     _stopTimer();
+    _releasePrepared(); // The zoomed photo needs the memory
     _transitionId++; // Drop a photo change that is still loading
   }
 
@@ -716,12 +767,10 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       _screenSize = const Size(1920, 1080);
     }
     
-    // Preload the image before starting the transition
-    // Use ResizeImage for faster decoding on slower devices
-    final imageProvider = PhotoSlide.createOptimizedProvider(photo.file, _screenSize!);
+    // Load the images before starting the transition
     double? aspectRatio;
     try {
-      aspectRatio = await _preloadImage(imageProvider);
+      aspectRatio = await _loadSlideImages(photo, _screenSize!);
     } catch (e) {
       print('Failed to preload image: $e');
       // Deleted since the last scan - keep showing the current one
@@ -740,21 +789,6 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
         return _transitionTo(next, slideDirection: slideDirection);
       }
       // Continue anyway - the image might still load
-    }
-
-    // Have the blurred background ready too, so that it doesn't pop in late
-    if (aspectRatio != null &&
-        mounted &&
-        myTransitionId == _transitionId) {
-      final config = context.read<ConfigProvider>();
-      if (config.blurBorders &&
-          _fitFor(photo, aspectRatio, config) == PhotoFit.whole) {
-        try {
-          await _preloadImage(BlurredBackdropImage(imageProvider));
-        } catch (e) {
-          print('Failed to prepare blurred background: $e');
-        }
-      }
     }
 
     // Check if this transition is still valid (not superseded by a newer one)
@@ -813,6 +847,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           newItem.isSettled = true;
         });
         _updateVideo();
+        _prepareNextSlide();
       }
     });
   }
@@ -909,11 +944,41 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     await config.save();
   }
 
+  /// Loads everything needed to show [photo] and returns its aspect ratio.
+  /// Throws if the photo can't be shown.
+  Future<double> _loadSlideImages(
+    PhotoEntry photo,
+    Size screenSize, {
+    _PreparedSlide? keepIn,
+  }) async {
+    // Use ResizeImage for faster decoding on slower devices
+    final provider = PhotoSlide.createOptimizedProvider(photo.file, screenSize);
+    final aspectRatio = await _preloadImage(provider, keepIn: keepIn);
+    if (!mounted || (keepIn?.isReleased ?? false)) return aspectRatio;
+
+    // Have the blurred background ready too, so that it doesn't pop in late
+    final config = context.read<ConfigProvider>();
+    if (config.blurBorders &&
+        _fitFor(photo, aspectRatio, config) == PhotoFit.whole) {
+      try {
+        await _preloadImage(BlurredBackdropImage(provider), keepIn: keepIn);
+      } catch (e) {
+        print('Failed to prepare blurred background: $e');
+      }
+    }
+    return aspectRatio;
+  }
+
   /// Preloads an image, waits for it to be fully decoded and returns its
-  /// aspect ratio (as displayed, with the EXIF rotation applied)
-  Future<double> _preloadImage(ImageProvider provider) {
+  /// aspect ratio (as displayed, with the EXIF rotation applied).
+  /// With [keepIn] the image stays in memory until that is released.
+  Future<double> _preloadImage(
+    ImageProvider provider, {
+    _PreparedSlide? keepIn,
+  }) {
     final completer = Completer<double>();
     final stream = provider.resolve(ImageConfiguration.empty);
+    keepIn?.keep(stream);
     late ImageStreamListener listener;
     listener = ImageStreamListener(
       (info, _) {
@@ -950,6 +1015,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _scheduleSubscription?.cancel();
     _scheduleTimer?.cancel();
     _slides.forEach(_disposeSlide);
+    _releasePrepared();
     WakelockPlus.disable();
     super.dispose();
   }
@@ -969,6 +1035,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
         print('Screen size changed: ${_screenSize?.width?.toInt()}x${_screenSize?.height?.toInt()} -> ${physicalSize.width.toInt()}x${physicalSize.height.toInt()} (logical: ${mediaQuerySize.width.toInt()}x${mediaQuerySize.height.toInt()}, dpr: $devicePixelRatio)');
       }
       _screenSize = physicalSize;
+      _limitImageCache(physicalSize);
     }
     final config = context.watch<ConfigProvider>();
     
@@ -1098,6 +1165,15 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     );
   }
 
+  /// Flutter keeps up to 100 MB of images that were shown before. The current,
+  /// the next and the previous photo are enough, and a small frame needs the
+  /// memory for other things.
+  void _limitImageCache(Size screenSize) {
+    final side = PhotoSlide.decodeSize(screenSize);
+    PaintingBinding.instance.imageCache.maximumSizeBytes =
+        min(3 * side * side * 4, 100 << 20);
+  }
+
   /// Initialize Keep Alive service based on config
   Future<void> _initKeepAliveService() async {
     final config = context.read<ConfigProvider>();
@@ -1120,6 +1196,33 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     } else {
       KeepAliveService.stopService();
     }
+  }
+}
+
+/// Keeps the images of a slide in memory until the slide is shown.
+class _PreparedSlide {
+  _PreparedSlide(this.photo, this.screenSize);
+
+  final PhotoEntry photo;
+  final Size screenSize;
+  final List<ImageStream> _streams = [];
+  final _listener = ImageStreamListener(
+    (info, _) => info.dispose(),
+    onError: (_, _) {}, // Reported to whoever loads the image
+  );
+  bool isReleased = false;
+
+  void keep(ImageStream stream) {
+    stream.addListener(_listener);
+    _streams.add(stream);
+  }
+
+  void release() {
+    isReleased = true;
+    for (final stream in _streams) {
+      stream.removeListener(_listener);
+    }
+    _streams.clear();
   }
 }
 

@@ -8,6 +8,7 @@ import '../../domain/interfaces/sync_provider.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/photo_order.dart';
 
 /// Factory function type that creates a SyncProvider from current config
 typedef SyncProviderFactory = SyncProvider Function();
@@ -54,7 +55,12 @@ class PhotoService extends ChangeNotifier {
   // History management
   final List<PhotoEntry> _history = [];
   int _historyIndex = -1;
-  
+
+  // Picked early by peekNextPhoto(), and shown when it is its turn
+  PhotoEntry? _pickedPhoto;
+  (PhotoOrder, bool)? _pickedOrder;
+  bool _wasOnlyPhoto = false; // When it was picked
+
   // Newly arrived pictures, waiting to be shown before the normal order resumes
   static const maxWaitingNewPhotos = 20;
   final List<PhotoEntry> _newPhotos = [];
@@ -242,6 +248,7 @@ class PhotoService extends ChangeNotifier {
   void _resetState() {
     _history.clear();
     _historyIndex = -1;
+    _pickedPhoto = null;
     _isShowingNewPhoto = false;
     _log.info("Slideshow state reset");
   }
@@ -403,13 +410,44 @@ class PhotoService extends ChangeNotifier {
     _isShowingNewPhoto = false;
 
     // 3. Otherwise, pick one from the whole collection
-    final photos = _repository.photos.where((p) => !p.unplayable).toList();
-    final photo = _playlistStrategy.nextPhoto(photos);
-    
+    final photo = _pickPhoto();
+    _pickedPhoto = null;
+
     if (photo != null) {
       _addToHistory(photo);
     }
     return photo;
+  }
+
+  /// The photo that [nextPhoto] will return, unless something changes until
+  /// then. Does not move on, so that the photo can be loaded in advance.
+  PhotoEntry? peekNextPhoto() {
+    if (_historyIndex < _history.length - 1) return _history[_historyIndex + 1];
+    for (final photo in _newPhotos) {
+      if (!photo.unplayable && photo.file.existsSync()) return photo;
+    }
+    return _pickPhoto();
+  }
+
+  /// Picks a photo from the whole collection, or returns the one picked before.
+  /// It is kept as long as it can be shown, because for the strategy it already
+  /// counts as shown.
+  PhotoEntry? _pickPhoto() {
+    final photos = _repository.photos.where((p) => !p.unplayable).toList();
+    final order = (_configProvider.photoOrder, _configProvider.photoOrderReversed);
+    final pickedPath = _pickedPhoto?.file.path;
+    if (pickedPath != null &&
+        _pickedOrder == order &&
+        // Don't repeat the only photo now that there are others
+        (!_wasOnlyPhoto || photos.length == 1)) {
+      // A rescan may have replaced the entry
+      for (final photo in photos) {
+        if (photo.file.path == pickedPath) return _pickedPhoto = photo;
+      }
+    }
+    _pickedOrder = order;
+    _wasOnlyPhoto = photos.length == 1;
+    return _pickedPhoto = _playlistStrategy.nextPhoto(photos);
   }
 
   PhotoEntry? previousPhoto() {
