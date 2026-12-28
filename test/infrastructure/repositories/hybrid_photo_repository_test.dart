@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/interfaces/config_provider.dart';
 import 'package:open_photo_frame/domain/models/photo_fit.dart';
+import 'package:open_photo_frame/domain/models/photo_info_font.dart';
 import 'package:open_photo_frame/domain/interfaces/metadata_provider.dart';
 import 'package:open_photo_frame/domain/interfaces/storage_provider.dart';
 import 'package:open_photo_frame/domain/models/photo_entry.dart';
@@ -209,10 +210,10 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set photoInfoSize(String value) {}
 
   @override
-  bool get useScriptFontForMetadata => false;
+  PhotoInfoFont get photoInfoFont => PhotoInfoFont.standard;
 
   @override
-  set useScriptFontForMetadata(bool value) {}
+  set photoInfoFont(PhotoInfoFont value) {}
 
   @override
   bool get geocodingEnabled => false;

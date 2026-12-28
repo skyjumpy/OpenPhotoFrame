@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/photo_info_font.dart';
 
 /// Overlay widget that displays photo metadata (date, location).
 class PhotoInfoOverlay extends StatelessWidget {
@@ -9,7 +10,7 @@ class PhotoInfoOverlay extends StatelessWidget {
   final String position; // 'bottomRight', 'bottomLeft', 'topRight', 'topLeft'
   final String size; // 'small', 'medium', 'large'
   final String? locationName; // Resolved location name from geocoding
-  final bool useScriptFont; // Use Rouge Script font for elegant handwritten style
+  final PhotoInfoFont font;
 
   const PhotoInfoOverlay({
     super.key,
@@ -17,7 +18,7 @@ class PhotoInfoOverlay extends StatelessWidget {
     required this.position,
     this.size = 'small',
     this.locationName,
-    this.useScriptFont = false,
+    this.font = PhotoInfoFont.standard,
   });
 
   Alignment get _alignment {
@@ -118,7 +119,8 @@ class PhotoInfoOverlay extends StatelessWidget {
     return Text(
       text,
       style: TextStyle(
-        fontFamily: useScriptFont ? 'RougeScript' : null,
+        fontFamily: font.family,
+        fontFeatures: font.features,
         fontSize: _fontSize,
         fontWeight: FontWeight.w400,
         color: Colors.white,

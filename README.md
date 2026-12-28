@@ -127,6 +127,7 @@ Available settings:
 | Time per photo | How long each photo is shown (5 sec - 15 min) |
 | Transition time | Crossfade animation speed (0.5-5 sec) |
 | Fill the screen with landscape photos | Crops landscape photos evenly around the center. Square and portrait photos are always shown whole. Can be changed for a single photo by holding a finger on it |
+| Font | Font of the photo info: the standard font, Rouge Script, Playwrite Österreich (Austrian school cursive), Courgette or Playwrite Grundschrift (German school print) |
 | Photo source | Photos on the device, the app folder, or Nextcloud/WebDAV |
 | Sync Interval | Auto-sync frequency (disabled, or 5-60 min) |
 | Delete Orphaned Files | Remove local photos deleted from server |
@@ -157,3 +158,5 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 This project is licensed under the **GNU General Public License v3.0**.
 
 See the [LICENSE](LICENSE) file for details.
+
+The fonts in [assets/fonts](assets/fonts) are licensed under the SIL Open Font License 1.1. Their license texts are next to them.

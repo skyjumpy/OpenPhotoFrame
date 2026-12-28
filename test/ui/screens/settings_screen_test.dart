@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_photo_frame/domain/models/photo_info_font.dart';
 import 'package:open_photo_frame/ui/screens/settings_screen.dart';
+import 'package:open_photo_frame/ui/widgets/photo_info_overlay.dart';
 
 import 'screen_test_harness.dart';
 
@@ -36,6 +38,7 @@ void main() {
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
+    await tester.pump();
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
@@ -67,6 +70,20 @@ void main() {
     expect(config.fillLandscapePhotos, isFalse);
     await tap(tester, find.text('Fill the screen with landscape photos'));
     expect(config.fillLandscapePhotos, isTrue);
+  });
+
+  testWidgets('the font of the photo info is saved and previewed',
+      (tester) async {
+    final config = MemoryConfig()..showPhotoInfo = true;
+    await openSettings(tester, config);
+    await tap(tester, find.text('Clock and photo info'));
+
+    await tap(tester, find.text('Playwrite Österreich'));
+    expect(config.photoInfoFont, PhotoInfoFont.playwriteAustria);
+    final preview = tester.widget<PhotoInfoOverlay>(
+      find.byType(PhotoInfoOverlay),
+    );
+    expect(preview.font, PhotoInfoFont.playwriteAustria);
   });
 
   testWidgets('settings for new photos are saved', (tester) async {

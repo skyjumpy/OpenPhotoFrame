@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/photo_fit.dart';
+import '../models/photo_info_font.dart';
 
 abstract class ConfigProvider extends ChangeNotifier {
   Future<void> load();
@@ -114,8 +115,8 @@ abstract class ConfigProvider extends ChangeNotifier {
   String get photoInfoSize; // 'small', 'medium', 'large'
   set photoInfoSize(String value);
   
-  bool get useScriptFontForMetadata; // Use handwritten script font (Rouge Script) for metadata
-  set useScriptFontForMetadata(bool value);
+  PhotoInfoFont get photoInfoFont;
+  set photoInfoFont(PhotoInfoFont value);
   
   // Geocoding settings
   bool get geocodingEnabled; // Enable reverse geocoding for GPS coordinates

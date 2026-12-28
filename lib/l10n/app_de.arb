@@ -46,7 +46,8 @@
   "sectionPhotoInfo": "Foto-Info",
   "showPhotoInfo": "Foto-Info anzeigen",
   "showPhotoInfoSubtitle": "Datum und Ort",
-  "useScriptFont": "Schreibschrift",
+  "font": "Schriftart",
+  "fontStandard": "Standard",
   "resolveLocationNames": "Ortsnamen anzeigen",
   "resolveLocationNamesSubtitle": "Fragt OpenStreetMap",
   

@@ -13,6 +13,7 @@ import '../../domain/interfaces/config_provider.dart';
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/sync_provider.dart';
+import '../../domain/models/photo_info_font.dart';
 import '../../domain/models/slide_duration.dart';
 import '../../infrastructure/repositories/hybrid_photo_repository.dart';
 import '../../infrastructure/services/photo_service.dart';
@@ -104,7 +105,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   late String _photoInfoPosition;
   late String _photoInfoSize;
   late bool _geocodingEnabled;
-  late bool _useScriptFontForMetadata;
+  late PhotoInfoFont _photoInfoFont;
   
   // Display schedule settings
   late bool _scheduleEnabled;
@@ -196,7 +197,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _photoInfoPosition = config.photoInfoPosition;
     _photoInfoSize = config.photoInfoSize;
     _geocodingEnabled = config.geocodingEnabled;
-    _useScriptFontForMetadata = config.useScriptFontForMetadata;
+    _photoInfoFont = config.photoInfoFont;
     
     // Display schedule settings
     _scheduleEnabled = config.scheduleEnabled;
@@ -365,7 +366,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     config.photoInfoPosition = _photoInfoPosition;
     config.photoInfoSize = _photoInfoSize;
     config.geocodingEnabled = _geocodingEnabled;
-    config.useScriptFontForMetadata = _useScriptFontForMetadata;
+    config.photoInfoFont = _photoInfoFont;
     
     // Screen orientation
     config.screenOrientation = _screenOrientation;
@@ -842,6 +843,25 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     );
   }
 
+  /// A button that shows the name of the font in the font itself.
+  SettingsChoice<PhotoInfoFont> _fontChoice(PhotoInfoFont font, String label) {
+    return SettingsChoice(
+      font,
+      label,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            fontFamily: font.family,
+            fontFeatures: font.features,
+          ),
+        ),
+      ),
+    );
+  }
+
   List<Widget> _buildOverlayPanels(double s) {
     final l10n = AppLocalizations.of(context)!;
     final clockPanel = SettingsPanel(
@@ -886,11 +906,18 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
             value: _geocodingEnabled,
             onChanged: (value) => _change(() => _geocodingEnabled = value),
           ),
-          SettingsSwitchRow(
-            title: l10n.useScriptFont,
-            value: _useScriptFontForMetadata,
-            onChanged: (value) =>
-                _change(() => _useScriptFontForMetadata = value),
+          SettingsRow(
+            title: l10n.font,
+            stacked: true,
+            control: SettingsChoices<PhotoInfoFont>(
+              fill: true,
+              selected: _photoInfoFont,
+              onSelected: (value) => _change(() => _photoInfoFont = value),
+              choices: [
+                for (final font in PhotoInfoFont.values)
+                  _fontChoice(font, font.displayName ?? l10n.fontStandard),
+              ],
+            ),
           ),
         ],
       ],
@@ -905,7 +932,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
           photoInfoSize: _showPhotoInfo ? _photoInfoSize : null,
           photoInfoPosition: _photoInfoPosition,
           showLocation: _geocodingEnabled,
-          useScriptFont: _useScriptFontForMetadata,
+          photoInfoFont: _photoInfoFont,
         ),
       ),
       LayoutBuilder(

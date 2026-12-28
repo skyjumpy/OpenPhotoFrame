@@ -350,11 +350,17 @@ abstract class AppLocalizations {
   /// **'Date and place'**
   String get showPhotoInfoSubtitle;
 
-  /// No description provided for @useScriptFont.
+  /// No description provided for @font.
   ///
   /// In en, this message translates to:
-  /// **'Handwriting font'**
-  String get useScriptFont;
+  /// **'Font'**
+  String get font;
+
+  /// No description provided for @fontStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get fontStandard;
 
   /// No description provided for @resolveLocationNames.
   ///

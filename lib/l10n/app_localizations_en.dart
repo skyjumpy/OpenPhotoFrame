@@ -144,7 +144,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showPhotoInfoSubtitle => 'Date and place';
 
   @override
-  String get useScriptFont => 'Handwriting font';
+  String get font => 'Font';
+
+  @override
+  String get fontStandard => 'Standard';
 
   @override
   String get resolveLocationNames => 'Show place names';

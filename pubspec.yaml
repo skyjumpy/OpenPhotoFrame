@@ -101,11 +101,24 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/config.json
+    # The licenses must be shipped together with the fonts
+    - assets/fonts/Courgette-OFL.txt
+    - assets/fonts/Playwrite-OFL.txt
+    - assets/fonts/RougeScript-OFL.txt
 
   fonts:
     - family: RougeScript
       fonts:
         - asset: assets/fonts/RougeScript-Regular.ttf
+    - family: PlaywriteAT
+      fonts:
+        - asset: assets/fonts/PlaywriteAT-Regular.ttf
+    - family: PlaywriteDEGrund
+      fonts:
+        - asset: assets/fonts/PlaywriteDEGrund-Regular.ttf
+    - family: Courgette
+      fonts:
+        - asset: assets/fonts/Courgette-Regular.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

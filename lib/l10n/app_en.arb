@@ -70,7 +70,8 @@
   "sectionPhotoInfo": "Photo info",
   "showPhotoInfo": "Show Photo Info",
   "showPhotoInfoSubtitle": "Date and place",
-  "useScriptFont": "Handwriting font",
+  "font": "Font",
+  "fontStandard": "Standard",
   "resolveLocationNames": "Show place names",
   "resolveLocationNamesSubtitle": "Asks OpenStreetMap",
   
