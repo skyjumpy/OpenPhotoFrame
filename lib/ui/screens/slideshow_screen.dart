@@ -638,7 +638,19 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   List<PhotoAction> _photoActions(PhotoEntry photo) {
     final l10n = AppLocalizations.of(context)!;
+    final slide = _slides.last;
+    final isFilled =
+        _fitOf(slide, context.read<ConfigProvider>()) == PhotoFit.fill;
     return [
+      if (canChoosePhotoFit(
+        aspectRatio: slide.aspectRatio,
+        screenSize: _screenSize!,
+      ))
+        PhotoAction(
+          icon: isFilled ? Icons.fullscreen_exit : Icons.fullscreen,
+          label: isFilled ? l10n.showWholePhoto : l10n.fillScreen,
+          onSelected: () => _togglePhotoFit(slide),
+        ),
       if (context.read<PhotoService>().canDeletePhotos)
         PhotoAction(
           icon: Icons.delete_outline,
@@ -857,6 +869,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   /// Switches one photo between filling the screen and being shown whole
   Future<void> _togglePhotoFit(_SlideItem slide) async {
+    if (!mounted) return;
     final config = context.read<ConfigProvider>();
     final fit = _fitOf(slide, config) == PhotoFit.fill
         ? PhotoFit.whole

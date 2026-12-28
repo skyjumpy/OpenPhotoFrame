@@ -243,7 +243,8 @@ class _DeletePanelState extends State<_DeletePanel> {
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16 * s),
     );
-    final buttonText = TextStyle(fontSize: 28 * s);
+    final buttonText =
+        Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 28 * s);
 
     return Wrap(
       spacing: 40 * s,
