@@ -284,5 +284,11 @@
   "screenOrientationPortraitUp": "Portrait",
   "screenOrientationPortraitDown": "Portrait turned",
   "screenOrientationLandscapeLeft": "Landscape",
-  "screenOrientationLandscapeRight": "Landscape turned"
+  "screenOrientationLandscapeRight": "Landscape turned",
+  
+  "deletePhoto": "Delete photo",
+  "deletePhotoTitle": "Delete this photo?",
+  "deletePhotoText": "It is removed from this frame for good. If the folder is synchronized, for example with Syncthing, it also disappears from the other devices.",
+  "deletePhotoConfirm": "Delete",
+  "deletePhotoFailed": "The photo could not be deleted. The app may not be allowed to change files in this folder."
 }

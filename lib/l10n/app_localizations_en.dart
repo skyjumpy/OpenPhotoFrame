@@ -565,4 +565,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenOrientationLandscapeRight => 'Landscape turned';
+
+  @override
+  String get deletePhoto => 'Delete photo';
+
+  @override
+  String get deletePhotoTitle => 'Delete this photo?';
+
+  @override
+  String get deletePhotoText =>
+      'It is removed from this frame for good. If the folder is synchronized, for example with Syncthing, it also disappears from the other devices.';
+
+  @override
+  String get deletePhotoConfirm => 'Delete';
+
+  @override
+  String get deletePhotoFailed =>
+      'The photo could not be deleted. The app may not be allowed to change files in this folder.';
 }

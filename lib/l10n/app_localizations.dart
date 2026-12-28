@@ -1069,6 +1069,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Landscape turned'**
   String get screenOrientationLandscapeRight;
+
+  /// No description provided for @deletePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete photo'**
+  String get deletePhoto;
+
+  /// No description provided for @deletePhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this photo?'**
+  String get deletePhotoTitle;
+
+  /// No description provided for @deletePhotoText.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from this frame for good. If the folder is synchronized, for example with Syncthing, it also disappears from the other devices.'**
+  String get deletePhotoText;
+
+  /// No description provided for @deletePhotoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deletePhotoConfirm;
+
+  /// No description provided for @deletePhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo could not be deleted. The app may not be allowed to change files in this folder.'**
+  String get deletePhotoFailed;
 }
 
 class _AppLocalizationsDelegate
