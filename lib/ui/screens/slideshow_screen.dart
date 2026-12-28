@@ -18,6 +18,7 @@ import '../../infrastructure/services/keep_alive_service.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../domain/models/slide_duration.dart';
 import '../widgets/photo_slide.dart';
+import '../widgets/photo_zoom_layer.dart';
 import '../widgets/clock_overlay.dart';
 import '../widgets/photo_info_overlay.dart';
 import '../../infrastructure/services/json_config_service.dart';
@@ -64,6 +65,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   // App lifecycle state
   bool _isPaused = false;
   
+  // True while the user looks at a zoomed photo (no auto-advance)
+  bool _isZoomed = false;
+
   // Custom Stack for Transitions
   final List<_SlideItem> _slides = [];
   
@@ -407,6 +411,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   void _startTimer() {
     _timer?.cancel();
+    if (_isZoomed) return; // Restarted by _onZoomEnd
     final config = context.read<ConfigProvider>();
     final slideDuration = Duration(
       seconds: max(config.slideDurationSeconds, minSlideDurationSeconds),
@@ -454,6 +459,17 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     
     // Restart timer after interaction
     _startTimer();
+  }
+
+  void _onZoomStart() {
+    _isZoomed = true;
+    _stopTimer();
+    _transitionId++; // Drop a photo change that is still loading
+  }
+
+  void _onZoomEnd() {
+    _isZoomed = false;
+    if (!_isPaused) _startTimer();
   }
 
   void _openSettings() {
@@ -763,38 +779,18 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               useScriptFont: config.useScriptFontForMetadata,
             ),
 
-          // 4. Touch Layer (Invisible, on top)
+          // 4. Touch Layer (on top, invisible unless zoomed)
+          // The key keeps its state when other layers come and go
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTapUp: (details) {
-                final width = MediaQuery.of(context).size.width;
-                final dx = details.globalPosition.dx;
-                print("Tap detected at x=$dx (Screen width: $width)");
-                
-                if (dx > width * 0.75) {
-                  print("Action: Tap Next");
-                  _manualNavigation(true); // Right 25% -> Next
-                } else if (dx < width * 0.25) {
-                  print("Action: Tap Previous");
-                  _manualNavigation(false); // Left 25% -> Previous
-                } else {
-                  print("Action: Open Settings");
-                  _openSettings();
-                }
-              },
-              onHorizontalDragEnd: (details) {
-                final velocity = details.primaryVelocity!;
-                print("Drag ended with velocity: $velocity");
-                
-                if (velocity < 0) {
-                  print("Action: Swipe Left -> Next");
-                  _manualNavigation(true); // Swipe Left -> Next
-                } else if (velocity > 0) {
-                  print("Action: Swipe Right -> Previous");
-                  _manualNavigation(false); // Swipe Right -> Previous
-                }
-              },
+            key: const ValueKey('touch_layer'),
+            child: PhotoZoomLayer(
+              photo: _slides.last.photo,
+              screenSize: _screenSize!,
+              onNext: () => _manualNavigation(true),
+              onPrevious: () => _manualNavigation(false),
+              onOpenSettings: _openSettings,
+              onZoomStart: _onZoomStart,
+              onZoomEnd: _onZoomEnd,
             ),
           ),
           
