@@ -15,7 +15,7 @@
     <!-- Opt-in self-update from GitHub releases (not shipped on Play Store) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
-        android:label="Open Photo Frame"
+        android:label="Open Photo Frame Plus"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
