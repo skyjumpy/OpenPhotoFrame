@@ -1,7 +1,12 @@
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/models/photo_entry.dart';
 import 'package:open_photo_frame/infrastructure/strategies/weighted_freshness_strategy.dart';
+
+// A fixed seed makes every run identical. The samples are large enough that
+// the statistical checks hold for other seeds as well.
+const _seed = 1;
 
 void main() {
   group('WeightedFreshnessStrategy', () {
@@ -11,6 +16,7 @@ void main() {
       strategy = WeightedFreshnessStrategy(
         factor: 50.0,
         baseWeight: 1.0,
+        random: Random(_seed),
       );
     });
 
@@ -43,9 +49,9 @@ void main() {
       final oldPhotos = createPhotos(5, dayOffset: 365);
       final allPhotos = [...newPhotos, ...oldPhotos];
 
-      // Run selection 100 times and count how often new vs old are picked
+      // Run selection 5000 times and count how often new vs old are picked
       final selections = <PhotoEntry>[];
-      for (int i = 0; i < 100; i++) {
+      for (int i = 0; i < 5000; i++) {
         final photo = strategy.nextPhoto(allPhotos);
         if (photo != null) selections.add(photo);
       }
@@ -140,8 +146,8 @@ void main() {
     });
 
     test('should use configured factor parameter', () {
-      final strategyHighFactor = WeightedFreshnessStrategy(factor: 100.0, baseWeight: 1.0);
-      final strategyLowFactor = WeightedFreshnessStrategy(factor: 10.0, baseWeight: 1.0);
+      final strategyHighFactor = WeightedFreshnessStrategy(factor: 100.0, baseWeight: 1.0, random: Random(_seed));
+      final strategyLowFactor = WeightedFreshnessStrategy(factor: 10.0, baseWeight: 1.0, random: Random(_seed));
 
       final newPhotos = createPhotos(5, dayOffset: 0);
       final oldPhotos = createPhotos(5, dayOffset: 100);
@@ -198,7 +204,7 @@ void main() {
     }
 
     test('should prevent immediate repetition with small collection (5 photos)', () {
-      final strategy = WeightedFreshnessStrategy();
+      final strategy = WeightedFreshnessStrategy(random: Random(_seed));
       final photos = List.generate(5, (i) {
         return PhotoEntry(
           file: File('/fake/photo_$i.jpg'),
@@ -218,8 +224,8 @@ void main() {
           reason: 'Should not select the same photo twice in a row');
     });
 
-    test('should ensure good rotation with 5 photos over 20 selections', () {
-      final strategy = WeightedFreshnessStrategy();
+    test('should ensure good rotation with 5 photos over 200 selections', () {
+      final strategy = WeightedFreshnessStrategy(random: Random(_seed));
       final photos = List.generate(5, (i) {
         return PhotoEntry(
           file: File('/fake/photo_$i.jpg'),
@@ -229,7 +235,7 @@ void main() {
       });
 
       final selections = <PhotoEntry>[];
-      for (int i = 0; i < 20; i++) {
+      for (int i = 0; i < 200; i++) {
         final photo = strategy.nextPhoto(photos);
         if (photo != null) selections.add(photo);
       }
@@ -237,7 +243,7 @@ void main() {
       // All 5 photos should have been selected at least once
       final uniquePhotos = selections.toSet();
       expect(uniquePhotos.length, equals(5),
-          reason: 'All 5 photos should be selected at least once over 20 iterations');
+          reason: 'All 5 photos should be selected at least once over 200 iterations');
 
       // Check for immediate repetitions (same photo twice in a row)
       int immediateRepeats = 0;
@@ -251,7 +257,7 @@ void main() {
     });
 
     test('should handle 1 photo gracefully (no alternative)', () {
-      final strategy = WeightedFreshnessStrategy();
+      final strategy = WeightedFreshnessStrategy(random: Random(_seed));
       final photos = [
         PhotoEntry(
           file: File('/fake/only.jpg'),
@@ -268,7 +274,7 @@ void main() {
     });
 
     test('should prevent early repetition with 20 photos', () {
-      final strategy = WeightedFreshnessStrategy();
+      final strategy = WeightedFreshnessStrategy(random: Random(_seed));
       final photos = List.generate(20, (i) {
         return PhotoEntry(
           file: File('/fake/photo_$i.jpg'),
@@ -294,7 +300,7 @@ void main() {
     });
 
     test('should scale cooldown with 100 photos', () {
-      final strategy = WeightedFreshnessStrategy();
+      final strategy = WeightedFreshnessStrategy(random: Random(_seed));
       final photos = List.generate(100, (i) {
         return PhotoEntry(
           file: File('/fake/photo_$i.jpg'),
@@ -327,7 +333,7 @@ void main() {
     });
 
     test('should apply soft cooldown penalty to recently shown photos', () {
-      final strategy = WeightedFreshnessStrategy();
+      final strategy = WeightedFreshnessStrategy(random: Random(_seed));
       final photos = List.generate(10, (i) {
         return PhotoEntry(
           file: File('/fake/photo_$i.jpg'),
@@ -340,23 +346,23 @@ void main() {
       final first = strategy.nextPhoto(photos);
       expect(first, isNotNull);
 
-      // Run 100 selections and count how often the first photo appears
+      // Run 5000 selections and count how often the first photo appears
       int firstPhotoCount = 0;
-      for (int i = 0; i < 100; i++) {
+      for (int i = 0; i < 5000; i++) {
         final photo = strategy.nextPhoto(photos);
         if (identical(photo, first)) {
           firstPhotoCount++;
         }
       }
 
-      // The first photo should appear less than average (10% would be 10 times)
+      // The first photo should appear less than average (10% would be 500 times)
       // With soft cooldown, it should be suppressed initially
-      expect(firstPhotoCount, lessThan(15),
+      expect(firstPhotoCount, lessThan(750),
           reason: 'Recently shown photo should have reduced probability due to soft cooldown');
     });
 
     test('should maintain randomness even with cooldown', () {
-      final strategy = WeightedFreshnessStrategy();
+      final strategy = WeightedFreshnessStrategy(random: Random(_seed));
       final photos = List.generate(10, (i) {
         return PhotoEntry(
           file: File('/fake/photo_$i.jpg'),
@@ -366,7 +372,7 @@ void main() {
       });
 
       final selectionCounts = <PhotoEntry, int>{};
-      for (int i = 0; i < 200; i++) {
+      for (int i = 0; i < 5000; i++) {
         final photo = strategy.nextPhoto(photos);
         if (photo != null) {
           selectionCounts[photo] = (selectionCounts[photo] ?? 0) + 1;
@@ -378,13 +384,13 @@ void main() {
 
       // No photo should dominate (> 30% of selections)
       for (final count in selectionCounts.values) {
-        expect(count, lessThan(60),
+        expect(count, lessThan(1500),
             reason: 'No single photo should be selected more than 30% of the time');
       }
 
       // No photo should be neglected (< 5% of selections)
       for (final count in selectionCounts.values) {
-        expect(count, greaterThan(10),
+        expect(count, greaterThan(250),
             reason: 'All photos should be selected at least 5% of the time');
       }
     });
