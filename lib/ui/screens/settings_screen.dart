@@ -164,8 +164,11 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _blurBorders = config.blurBorders;
     _showNewPhotosFirst = config.showNewPhotosFirst;
     _newPhotoDurationSeconds = config.newPhotoDurationSeconds;
-    // Default sync type: app_folder on Android, local_folder on Desktop
-    final defaultSyncType = Platform.isAndroid ? 'app_folder' : 'local_folder';
+    // Without a sync source: local_folder if a folder is set, otherwise
+    // app_folder on Android, local_folder on Desktop
+    final hasCustomFolder = config.customPhotoPath?.isNotEmpty ?? false;
+    final defaultSyncType =
+        _isAndroid && !hasCustomFolder ? 'app_folder' : 'local_folder';
     _syncType = config.activeSourceType.isEmpty ? defaultSyncType : config.activeSourceType;
     _localFolderPath = config.customPhotoPath ?? '';
     _syncIntervalMinutes = config.syncIntervalMinutes;
@@ -388,7 +391,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     final isLocalMode = _syncType == 'local_folder' || _syncType == 'app_folder';
     config.activeSourceType = isLocalMode ? '' : _syncType;
     
-    // Set custom photo path for local folder mode (Desktop only)
+    // Set custom photo path for local folder mode
     if (_syncType == 'local_folder') {
       config.customPhotoPath = _localFolderPath.isNotEmpty ? _localFolderPath : null;
     } else {
@@ -1139,7 +1142,11 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     return [
       SettingsPanel(
         children: [
-          // On Android: "Device Photos" and "App Folder", on Desktop: "Local Folder"
+          _buildSourceRow(
+            'local_folder',
+            l10n.localFolder,
+            l10n.localFolderSubtitle,
+          ),
           if (_isAndroid) ...[
             _buildSourceRow(
               'device_photos',
@@ -1151,12 +1158,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
               l10n.appFolder,
               l10n.appFolderSubtitle,
             ),
-          ] else
-            _buildSourceRow(
-              'local_folder',
-              l10n.localFolder,
-              l10n.localFolderSubtitle,
-            ),
+          ],
           _buildSourceRow(
             'nextcloud_link',
             l10n.nextcloud,
@@ -1196,12 +1198,49 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     );
   }
 
-  void _selectSource(String type) {
+  Future<void> _selectSource(String type) async {
+    if (type == 'local_folder' && _isAndroid) {
+      if (!await _requestPhotoPermission() || !mounted) return;
+      // The app folder has its own entry, so start with the camera folder
+      if (_localFolderPath.isEmpty) {
+        final dcim = await _getDcimPath();
+        if (!mounted) return;
+        _localFolderPath = dcim;
+      }
+    }
     setState(() => _syncType = type);
     // Auto-load albums when switching to device_photos
     if (type == 'device_photos' && _availableAlbums.isEmpty) {
       _loadDeviceAlbums();
     }
+  }
+
+  /// Android only: asks for access to photos outside the app folder.
+  Future<bool> _requestPhotoPermission() async {
+    final permission = await PhotoManager.requestPermissionExtend(
+      requestOption: _devicePhotoPermissionRequest,
+    );
+    if (!permission.hasAccess && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.photoPermissionDenied)),
+      );
+    }
+    return permission.hasAccess;
+  }
+
+  /// Android only: the shared DCIM folder, e.g. /storage/emulated/0/DCIM.
+  Future<String> _getDcimPath() async {
+    var root = '/storage/emulated/0';
+    try {
+      // <root>/Android/data/<app id>/files
+      final appDir = await getExternalStorageDirectory();
+      if (appDir != null && appDir.path.contains('/Android/')) {
+        root = appDir.path.split('/Android/').first;
+      }
+    } catch (_) {
+      // Keep the usual location
+    }
+    return '$root/DCIM';
   }
 
   /// Android only: Device photos album selector using MediaStore
@@ -1276,7 +1315,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _onAlbumSelected(picked.single);
   }
 
-  /// Desktop only: Local folder with Change button
+  /// Local folder with Change button
   Widget _buildLocalFolderPanel() {
     final l10n = AppLocalizations.of(context)!;
     return SettingsPanel(
@@ -1291,7 +1330,8 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
             mainAxisSize: MainAxisSize.min,
             spacing: 10,
             children: [
-              if (_localFolderPath.isNotEmpty)
+              // On Android the default is the app folder, which has its own entry
+              if (!_isAndroid && _localFolderPath.isNotEmpty)
                 SettingsButton(
                   label: l10n.reset,
                   onPressed: () => setState(() => _localFolderPath = ''),
@@ -1355,16 +1395,8 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     setState(() => _isLoadingAlbums = true);
     
     try {
-      final permission = await PhotoManager.requestPermissionExtend(
-        requestOption: _devicePhotoPermissionRequest,
-      );
-      if (!permission.hasAccess) {
-        if (mounted) {
-          setState(() => _isLoadingAlbums = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)!.photoPermissionDenied)),
-          );
-        }
+      if (!await _requestPhotoPermission()) {
+        if (mounted) setState(() => _isLoadingAlbums = false);
         return;
       }
       

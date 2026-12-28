@@ -377,19 +377,19 @@ abstract class AppLocalizations {
   /// No description provided for @devicePhotosSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Photos that are already on the frame, for example from Syncthing'**
+  /// **'Photos and albums from Android\'s photo library'**
   String get devicePhotosSubtitle;
 
   /// No description provided for @localFolder.
   ///
   /// In en, this message translates to:
-  /// **'Local Folder'**
+  /// **'Local folder'**
   String get localFolder;
 
   /// No description provided for @localFolderSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Use photos from a local folder'**
+  /// **'Photos from a folder you choose, for example DCIM with Syncthing'**
   String get localFolderSubtitle;
 
   /// No description provided for @nextcloud.
