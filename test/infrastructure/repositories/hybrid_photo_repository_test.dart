@@ -327,6 +327,51 @@ void main() {
       );
     });
 
+    test('finds videos and HEIC pictures, but no unfinished video', () async {
+      Future<void> write(String name, Duration age) async {
+        final file = File('${tempDir.path}/$name');
+        await file.writeAsString('content');
+        await file.setLastModified(DateTime.now().subtract(age));
+      }
+
+      await write('a.MP4', const Duration(minutes: 1));
+      await write('b.heic', Duration.zero);
+      await write('c.mov', Duration.zero);
+      await write('d.txt', const Duration(minutes: 1));
+      await repository.initialize();
+      List<String> names() =>
+          [for (final p in repository.photos) p.file.uri.pathSegments.last];
+      expect(names(), ['a.MP4', 'b.heic']);
+
+      await write('c.mov', const Duration(minutes: 1));
+      await repository.reinitialize();
+      expect(names(), ['a.MP4', 'b.heic', 'c.mov']);
+    });
+
+    test('a file that could not be shown gets another chance once it changes',
+        () async {
+      final video = File('${tempDir.path}/a.mp4');
+      await video.writeAsString('half');
+      await video.setLastModified(DateTime(2026));
+      final pollingRepository = HybridPhotoRepository(
+        storageProvider: storageProvider,
+        metadataProvider: FakeMetadataProvider(),
+        configProvider: FakeConfigProvider(),
+        pollInterval: const Duration(milliseconds: 50),
+      );
+      addTearDown(pollingRepository.dispose);
+      await pollingRepository.initialize();
+      final entry = pollingRepository.photos.single..unplayable = true;
+
+      await Future.delayed(const Duration(milliseconds: 200));
+      expect(pollingRepository.photos.single, same(entry));
+
+      await video.writeAsString('complete');
+      await video.setLastModified(DateTime(2026, 2));
+      await Future.delayed(const Duration(milliseconds: 800));
+      expect(pollingRepository.photos.single.unplayable, isFalse);
+    });
+
     test('polling finds and drops pictures in existing subfolders', () async {
       final album = await Directory('${tempDir.path}/Camera').create();
       final known = File('${album.path}/known.jpg');

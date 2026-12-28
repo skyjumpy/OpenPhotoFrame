@@ -11,6 +11,8 @@ import 'photo_slide.dart';
 /// open the settings, pinch anywhere or double tap the center to zoom in,
 /// long press anywhere for the actions of the photo.
 ///
+/// Videos can't be zoomed.
+///
 /// Zoomed: drag to move around, pinch to change the zoom, tap to zoom out.
 /// After [idleTimeout] without a touch the photo zooms out by itself, so an
 /// unattended frame always returns to the slideshow.
@@ -185,12 +187,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
     );
     if (size <= longestSide * 1.2) return; // Slide image is as good already
     setState(() {
-      _detailImage = ResizeImage(
-        FileImage(widget.photo.file),
-        width: size,
-        height: size,
-        policy: ResizeImagePolicy.fit,
-      );
+      _detailImage = PhotoSlide.createProvider(widget.photo.file, size);
     });
   }
 
@@ -305,6 +302,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
     if (!_isZoomed) {
       // A single finger is a swipe, and pinching in does nothing at this size
       if (details.pointerCount < 2 || details.scale <= 1.0) return;
+      if (widget.photo.isVideo) return;
       _startZoom();
     }
     final center = _viewport.center(Offset.zero);
@@ -371,7 +369,8 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
                     // No double tap at the edges (unless zoomed): it would
                     // delay every tap, and tapping twice skips two photos
                     _buildTapZone(1, widget.onPrevious, doubleTap: _isZoomed),
-                    _buildTapZone(2, widget.onOpenSettings, doubleTap: true),
+                    _buildTapZone(2, widget.onOpenSettings,
+                        doubleTap: !widget.photo.isVideo),
                     _buildTapZone(1, widget.onNext, doubleTap: _isZoomed),
                   ],
                 ),

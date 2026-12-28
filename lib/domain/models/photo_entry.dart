@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'media_type.dart';
 
 class PhotoEntry {
   final File file;
@@ -17,11 +18,17 @@ class PhotoEntry {
   double weight = 0;
   DateTime? lastShown;
 
+  /// Set if this device failed to show the file. It is skipped until the file
+  /// changes.
+  bool unplayable = false;
+
   PhotoEntry({
     required this.file,
     required this.date,
     required this.sizeBytes,
   });
+
+  bool get isVideo => isVideoFile(file.path);
 
   /// Returns true if EXIF data has been loaded (or attempted to load)
   bool get exifLoaded => _exifLoaded;

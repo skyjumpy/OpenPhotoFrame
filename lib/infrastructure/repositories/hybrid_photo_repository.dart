@@ -9,6 +9,7 @@ import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/metadata_provider.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/config_provider.dart';
+import '../../domain/models/media_type.dart';
 import '../../domain/models/photo_entry.dart';
 
 const PermissionRequestOption _devicePhotoPermissionRequest =
@@ -48,6 +49,9 @@ class HybridPhotoRepository implements PhotoRepository {
 
   /// Collects bursts of file events (many files synced at once) into one scan.
   static const _rescanDelay = Duration(milliseconds: 500);
+
+  /// A video counts as complete once it has not changed for this long.
+  static const _videoSettleTime = Duration(seconds: 10);
   
   // MediaStore mode resources
   Map<String, String> _assetIds = {}; // By file path
@@ -194,7 +198,7 @@ class HybridPhotoRepository implements PhotoRepository {
       final newPhotos = <PhotoEntry>[];
 
       if (await localDir.exists()) {
-        final files = await _listImages(localDir)
+        final files = await _listMedia(localDir)
           ..sort((left, right) => left.path.compareTo(right.path));
 
         // Preserve existing PhotoEntry instances to maintain runtime state
@@ -202,7 +206,7 @@ class HybridPhotoRepository implements PhotoRepository {
 
         for (final file in files) {
           final known = existing[file.path];
-          if (known != null) {
+          if (known != null && !known.unplayable) {
             newPhotos.add(known);
             continue;
           }
@@ -210,6 +214,13 @@ class HybridPhotoRepository implements PhotoRepository {
           // Only get file stats (EXIF loaded lazily when displayed)
           final stat = await file.stat();
           if (stat.type == FileSystemEntityType.notFound) continue; // Just deleted
+          if (_isBeingWritten(file, stat)) continue; // Picked up by a later scan
+          if (known != null &&
+              known.date == stat.modified &&
+              known.sizeBytes == stat.size) {
+            newPhotos.add(known); // Still the file that could not be shown
+            continue;
+          }
           newPhotos.add(PhotoEntry(
             file: file,
             date: stat.modified,  // File date for shuffle algorithm
@@ -231,9 +242,16 @@ class HybridPhotoRepository implements PhotoRepository {
     }
   }
 
-  /// Lists all images below [root], skipping hidden files and folders such as
+  /// True while a video is probably still being copied into the folder. Unlike
+  /// a picture, a video that is cut off usually can't be shown at all.
+  /// Syncthing keeps unfinished files hidden, other programs don't.
+  bool _isBeingWritten(File file, FileStat stat) =>
+      isVideoFile(file.path) &&
+      DateTime.now().difference(stat.modified).abs() < _videoSettleTime;
+
+  /// Lists all pictures and videos below [root], skipping hidden files and folders such as
   /// Syncthing's `.stversions` (deleted pictures) or Android's `.thumbnails`.
-  Future<List<File>> _listImages(Directory root) async {
+  Future<List<File>> _listMedia(Directory root) async {
     final images = <File>[];
     final pending = [root];
 
@@ -246,7 +264,7 @@ class HybridPhotoRepository implements PhotoRepository {
 
           if (entity is Directory) {
             pending.add(entity);
-          } else if (entity is File && _isImage(name)) {
+          } else if (entity is File && isSlideshowFile(name)) {
             images.add(entity);
           }
         }
@@ -478,14 +496,6 @@ class HybridPhotoRepository implements PhotoRepository {
     await Permission.storage.request();
     final deleted = await PhotoManager.editor.deleteWithIds([id]);
     return deleted.contains(id);
-  }
-
-  bool _isImage(String path) {
-    final lower = path.toLowerCase();
-    return lower.endsWith('.jpg') || 
-           lower.endsWith('.jpeg') || 
-           lower.endsWith('.png') || 
-           lower.endsWith('.webp');
   }
 
   @override
