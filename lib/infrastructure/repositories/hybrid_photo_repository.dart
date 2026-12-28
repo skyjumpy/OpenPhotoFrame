@@ -166,7 +166,11 @@ class HybridPhotoRepository implements PhotoRepository {
     }
   }
 
-  bool _isPartFile(String path) => path.endsWith('.part');
+  /// Unfinished files change all the time. Syncthing and the upload from phones
+  /// keep them hidden.
+  bool _isPartFile(String path) =>
+      path.endsWith('.part') ||
+      path.split(Platform.pathSeparator).last.startsWith('.');
 
   /// Scans the photo folder. Only one scan runs at a time: a request that comes
   /// in during a scan makes that scan run once more, and completes with it.

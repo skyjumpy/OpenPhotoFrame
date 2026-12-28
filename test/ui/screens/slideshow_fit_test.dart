@@ -20,6 +20,9 @@ class _OnePhotoService extends FakePhotoService {
   bool get canDeletePhotos => false;
 
   @override
+  bool get canReceivePhotos => false;
+
+  @override
   PhotoEntry? nextPhoto() => photo;
 
   @override

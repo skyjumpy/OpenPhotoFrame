@@ -59,6 +59,16 @@ void main() {
     expect(config.slideDurationSeconds, 420);
   });
 
+  testWidgets('the QR code for phones is offered with a folder only',
+      (tester) async {
+    await openSettings(tester, MemoryConfig()..customPhotoPath = '/photos');
+    await tap(tester, find.text('Photo source'));
+    expect(find.text('Show QR code'), findsOneWidget);
+
+    await tap(tester, find.text('Select').last); // Nextcloud
+    expect(find.text('Show QR code'), findsNothing);
+  });
+
   testWidgets('filling the screen with landscape photos is off until chosen',
       (tester) async {
     final config = MemoryConfig();

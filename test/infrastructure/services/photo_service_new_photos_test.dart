@@ -255,4 +255,12 @@ void main() {
     config.activeSourceType = 'nextcloud_link';
     expect(service.canDeletePhotos, isFalse);
   });
+
+  test('pictures from phones go only into a folder that is read directly', () {
+    expect(service.canReceivePhotos, isTrue);
+    config.activeSourceType = 'nextcloud_link';
+    expect(service.canReceivePhotos, isFalse);
+    config.activeSourceType = 'device_photos';
+    expect(service.canReceivePhotos, isFalse);
+  });
 }

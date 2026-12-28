@@ -35,6 +35,9 @@ const PermissionRequestOption _devicePhotoPermissionRequest =
       ),
     );
 
+/// What the user wants to do after leaving the settings.
+enum SettingsResult { addPhotos }
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -447,14 +450,14 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   }
 
   /// Saves and returns to the slideshow, also for the Android back button.
-  Future<void> _close() async {
+  Future<void> _close([SettingsResult? result]) async {
     if (_isClosing) return;
     _isClosing = true;
     final navigator = Navigator.of(context);
     try {
       await _saveSettings();
     } finally {
-      navigator.pop();
+      navigator.pop(result);
     }
   }
 
@@ -1188,6 +1191,19 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
           ],
         ),
       },
+      if (_syncType == 'local_folder' || _syncType == 'app_folder')
+        SettingsPanel(
+          children: [
+            SettingsRow(
+              title: l10n.addPhotosTitle,
+              subtitle: l10n.addPhotosSubtitle,
+              control: SettingsButton(
+                label: l10n.addPhotosShowCode,
+                onPressed: () => _close(SettingsResult.addPhotos),
+              ),
+            ),
+          ],
+        ),
     ];
   }
 

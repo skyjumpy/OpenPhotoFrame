@@ -599,4 +599,61 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get deletePhotoFailed =>
       'Das Foto konnte nicht gelöscht werden. Möglicherweise darf die App in diesem Ordner nichts ändern.';
+
+  @override
+  String get addPhotos => 'Fotos hinzufügen';
+
+  @override
+  String get addPhotosTitle => 'Fotos vom Handy senden';
+
+  @override
+  String get addPhotosSubtitle =>
+      'QR-Code scannen und Fotos auswählen, ohne App und ohne Konto';
+
+  @override
+  String get addPhotosShowCode => 'QR-Code zeigen';
+
+  @override
+  String get addPhotosStepWifi =>
+      'Verbinde das Handy mit demselben WLAN wie diesen Rahmen.';
+
+  @override
+  String get addPhotosStepScan =>
+      'Richte die Kamera des Handys auf den Code und öffne den Link.';
+
+  @override
+  String get addPhotosStepChoose => 'Wähle am Handy Fotos und Videos aus.';
+
+  @override
+  String get addPhotosReceiving => 'Wird empfangen…';
+
+  @override
+  String addPhotosSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count neue Dateien sind angekommen',
+      one: '1 neue Datei ist angekommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String addPhotosDuplicates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count waren schon hier',
+      one: '1 war schon hier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addPhotosNoWifi =>
+      'Der Rahmen ist nicht mit dem WLAN verbunden. Sobald er es ist, erscheint hier der Code.';
+
+  @override
+  String get addPhotosNotWritable =>
+      'Die App darf im Fotoordner nichts speichern. Wähle in den Einstellungen einen anderen Ordner oder erlaube der App den Zugriff auf den Speicher.';
 }

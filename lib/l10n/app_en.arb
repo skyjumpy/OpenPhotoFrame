@@ -294,5 +294,32 @@
   "deletePhotoTitle": "Delete this photo?",
   "deletePhotoText": "It is removed from this frame for good. If the folder is synchronized, for example with Syncthing, it also disappears from the other devices.",
   "deletePhotoConfirm": "Delete",
-  "deletePhotoFailed": "The photo could not be deleted. The app may not be allowed to change files in this folder."
+  "deletePhotoFailed": "The photo could not be deleted. The app may not be allowed to change files in this folder.",
+  
+  "addPhotos": "Add photos",
+  "addPhotosTitle": "Send photos from a phone",
+  "addPhotosSubtitle": "Scan a QR code and choose photos, without an app or an account",
+  "addPhotosShowCode": "Show QR code",
+  "addPhotosStepWifi": "Connect the phone to the same Wi-Fi as this frame.",
+  "addPhotosStepScan": "Point the phone's camera at the code and open the link.",
+  "addPhotosStepChoose": "Choose photos and videos on the phone.",
+  "addPhotosReceiving": "Receiving…",
+  "addPhotosSaved": "{count, plural, =1{1 new file has arrived} other{{count} new files have arrived}}",
+  "@addPhotosSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPhotosDuplicates": "{count, plural, =1{1 was already here} other{{count} were already here}}",
+  "@addPhotosDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPhotosNoWifi": "The frame is not connected to Wi-Fi. The code appears here as soon as it is.",
+  "addPhotosNotWritable": "The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage."
 }

@@ -27,6 +27,7 @@ import '../widgets/clock_overlay.dart';
 import '../widgets/photo_info_overlay.dart';
 import '../widgets/settings_controls.dart';
 import '../../infrastructure/services/json_config_service.dart';
+import 'add_photos_screen.dart';
 import 'settings_screen.dart';
 
 final _log = Logger('SlideshowScreen');
@@ -651,6 +652,12 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           label: isFilled ? l10n.showWholePhoto : l10n.fillScreen,
           onSelected: () => _togglePhotoFit(slide),
         ),
+      if (context.read<PhotoService>().canReceivePhotos)
+        PhotoAction(
+          icon: Icons.qr_code_2,
+          label: l10n.addPhotos,
+          onSelected: _openAddPhotos,
+        ),
       if (context.read<PhotoService>().canDeletePhotos)
         PhotoAction(
           icon: Icons.delete_outline,
@@ -684,18 +691,33 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     );
   }
 
+  /// Shows the QR code for sending photos from a phone.
+  Future<void> _openAddPhotos() async {
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (context) => const AddPhotosScreen()),
+    );
+  }
+
   void _openSettings() {
     _stopTimer(); // Stop auto-advance while in settings
     
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const SettingsScreen()),
-    ).then((_) {
+      MaterialPageRoute<SettingsResult>(
+        builder: (context) => const SettingsScreen(),
+      ),
+    ).then((result) async {
       // Restore immersive mode after returning from settings
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
       
       // Re-apply configured screen orientation
       final config = context.read<ConfigProvider>();
       SystemChrome.setPreferredOrientations(_getDeviceOrientations(config.screenOrientation));
+      
+      if (result == SettingsResult.addPhotos) {
+        await _openAddPhotos();
+        if (!mounted) return;
+      }
       
       // Restart timer when returning from settings
       _startTimer();

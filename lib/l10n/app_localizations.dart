@@ -1123,6 +1123,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The photo could not be deleted. The app may not be allowed to change files in this folder.'**
   String get deletePhotoFailed;
+
+  /// No description provided for @addPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get addPhotos;
+
+  /// No description provided for @addPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send photos from a phone'**
+  String get addPhotosTitle;
+
+  /// No description provided for @addPhotosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR code and choose photos, without an app or an account'**
+  String get addPhotosSubtitle;
+
+  /// No description provided for @addPhotosShowCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR code'**
+  String get addPhotosShowCode;
+
+  /// No description provided for @addPhotosStepWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the phone to the same Wi-Fi as this frame.'**
+  String get addPhotosStepWifi;
+
+  /// No description provided for @addPhotosStepScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the phone\'s camera at the code and open the link.'**
+  String get addPhotosStepScan;
+
+  /// No description provided for @addPhotosStepChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photos and videos on the phone.'**
+  String get addPhotosStepChoose;
+
+  /// No description provided for @addPhotosReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving…'**
+  String get addPhotosReceiving;
+
+  /// No description provided for @addPhotosSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new file has arrived} other{{count} new files have arrived}}'**
+  String addPhotosSaved(int count);
+
+  /// No description provided for @addPhotosDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 was already here} other{{count} were already here}}'**
+  String addPhotosDuplicates(int count);
+
+  /// No description provided for @addPhotosNoWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'The frame is not connected to Wi-Fi. The code appears here as soon as it is.'**
+  String get addPhotosNoWifi;
+
+  /// No description provided for @addPhotosNotWritable.
+  ///
+  /// In en, this message translates to:
+  /// **'The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage.'**
+  String get addPhotosNotWritable;
 }
 
 class _AppLocalizationsDelegate

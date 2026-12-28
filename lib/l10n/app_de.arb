@@ -263,5 +263,32 @@
   "deletePhotoTitle": "Dieses Foto löschen?",
   "deletePhotoText": "Es wird endgültig von diesem Rahmen gelöscht. Wird der Ordner synchronisiert, zum Beispiel mit Syncthing, verschwindet es auch auf den anderen Geräten.",
   "deletePhotoConfirm": "Löschen",
-  "deletePhotoFailed": "Das Foto konnte nicht gelöscht werden. Möglicherweise darf die App in diesem Ordner nichts ändern."
+  "deletePhotoFailed": "Das Foto konnte nicht gelöscht werden. Möglicherweise darf die App in diesem Ordner nichts ändern.",
+  
+  "addPhotos": "Fotos hinzufügen",
+  "addPhotosTitle": "Fotos vom Handy senden",
+  "addPhotosSubtitle": "QR-Code scannen und Fotos auswählen, ohne App und ohne Konto",
+  "addPhotosShowCode": "QR-Code zeigen",
+  "addPhotosStepWifi": "Verbinde das Handy mit demselben WLAN wie diesen Rahmen.",
+  "addPhotosStepScan": "Richte die Kamera des Handys auf den Code und öffne den Link.",
+  "addPhotosStepChoose": "Wähle am Handy Fotos und Videos aus.",
+  "addPhotosReceiving": "Wird empfangen…",
+  "addPhotosSaved": "{count, plural, =1{1 neue Datei ist angekommen} other{{count} neue Dateien sind angekommen}}",
+  "@addPhotosSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPhotosDuplicates": "{count, plural, =1{1 war schon hier} other{{count} waren schon hier}}",
+  "@addPhotosDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPhotosNoWifi": "Der Rahmen ist nicht mit dem WLAN verbunden. Sobald er es ist, erscheint hier der Code.",
+  "addPhotosNotWritable": "Die App darf im Fotoordner nichts speichern. Wähle in den Einstellungen einen anderen Ordner oder erlaube der App den Zugriff auf den Speicher."
 }

@@ -595,4 +595,61 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deletePhotoFailed =>
       'The photo could not be deleted. The app may not be allowed to change files in this folder.';
+
+  @override
+  String get addPhotos => 'Add photos';
+
+  @override
+  String get addPhotosTitle => 'Send photos from a phone';
+
+  @override
+  String get addPhotosSubtitle =>
+      'Scan a QR code and choose photos, without an app or an account';
+
+  @override
+  String get addPhotosShowCode => 'Show QR code';
+
+  @override
+  String get addPhotosStepWifi =>
+      'Connect the phone to the same Wi-Fi as this frame.';
+
+  @override
+  String get addPhotosStepScan =>
+      'Point the phone\'s camera at the code and open the link.';
+
+  @override
+  String get addPhotosStepChoose => 'Choose photos and videos on the phone.';
+
+  @override
+  String get addPhotosReceiving => 'Receiving…';
+
+  @override
+  String addPhotosSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new files have arrived',
+      one: '1 new file has arrived',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String addPhotosDuplicates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count were already here',
+      one: '1 was already here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addPhotosNoWifi =>
+      'The frame is not connected to Wi-Fi. The code appears here as soon as it is.';
+
+  @override
+  String get addPhotosNotWritable =>
+      'The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage.';
 }

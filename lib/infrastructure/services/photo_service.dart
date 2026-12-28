@@ -441,6 +441,13 @@ class PhotoService extends ChangeNotifier {
   bool get canDeletePhotos =>
       _configProvider.activeSourceType != 'nextcloud_link';
 
+  /// True if pictures from phones can be added: the folder is read directly,
+  /// and no server decides what is in it.
+  bool get canReceivePhotos => !const {
+    'nextcloud_link',
+    'device_photos',
+  }.contains(_configProvider.activeSourceType);
+
   /// Deletes the picture from the device. Returns false if that failed.
   Future<bool> deletePhoto(PhotoEntry photo) => _repository.deletePhoto(photo);
 

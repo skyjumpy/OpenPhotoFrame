@@ -49,6 +49,7 @@ class MainActivity : FlutterActivity() {
         updaterHandler.configureChannel(flutterEngine)
 
         MediaHandler().configureChannel(flutterEngine)
+        StorageHandler().configureChannel(flutterEngine)
     }
 
     override fun onStart() {

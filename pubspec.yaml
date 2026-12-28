@@ -53,6 +53,7 @@ dependencies:
   http: ^1.2.0
   intl: ^0.20.2
   video_player: ^2.11.1
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
@@ -101,6 +102,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/config.json
+    - assets/upload.html
 
   fonts:
     - family: RougeScript
