@@ -99,12 +99,10 @@ class MediaHandler {
             }
             val capabilities = codec.getCapabilitiesForType(mime)
             val video = capabilities.videoCapabilities ?: return@any false
-            val alignedWidth = alignUp(width, video.widthAlignment)
-            val alignedHeight = alignUp(height, video.heightAlignment)
-
-            val hasSize = video.isSizeSupported(alignedWidth, alignedHeight)
-            val hasRate = frameRate == null || frameRate <= 31 ||
-                video.areSizeAndRateSupported(alignedWidth, alignedHeight, frameRate)
+            // Decoders often list only landscape sizes, although they can play
+            // upright videos of the same size (ExoPlayer assumes this as well)
+            val hasSizeAndRate = isSizeAndRateSupported(video, width, height, frameRate) ||
+                (width < height && isSizeAndRateSupported(video, height, width, frameRate))
             // Only HEVC videos of phones come in a format (10 bit) that is
             // often missing. For the others the profile is not reliable.
             val hasProfile = profile == null || mime != MediaFormat.MIMETYPE_VIDEO_HEVC ||
@@ -112,10 +110,25 @@ class MediaHandler {
             val isFastEnough = !isSoftware(codec) ||
                 width.toDouble() * height * (frameRate ?: 30.0) <= MAX_SOFTWARE_PIXEL_RATE
 
-            hasSize && hasRate && hasProfile && isFastEnough
+            hasSizeAndRate && hasProfile && isFastEnough
         }
         if (!playable) {
             throw IOException("No suitable decoder for $mime ${width}x$height, $frameRate fps, profile $profile")
+        }
+    }
+
+    private fun isSizeAndRateSupported(
+        video: MediaCodecInfo.VideoCapabilities,
+        width: Int,
+        height: Int,
+        frameRate: Double?,
+    ): Boolean {
+        val alignedWidth = alignUp(width, video.widthAlignment)
+        val alignedHeight = alignUp(height, video.heightAlignment)
+        return if (frameRate == null || frameRate <= 31) {
+            video.isSizeSupported(alignedWidth, alignedHeight)
+        } else {
+            video.areSizeAndRateSupported(alignedWidth, alignedHeight, frameRate)
         }
     }
 
