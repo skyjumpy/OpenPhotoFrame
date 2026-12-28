@@ -6,6 +6,7 @@ import 'package:open_photo_frame/domain/interfaces/photo_repository.dart';
 import 'package:open_photo_frame/domain/interfaces/playlist_strategy.dart';
 import 'package:open_photo_frame/domain/interfaces/storage_provider.dart';
 import 'package:open_photo_frame/domain/models/photo_entry.dart';
+import 'package:open_photo_frame/domain/models/photo_order.dart';
 import 'package:open_photo_frame/infrastructure/services/json_config_service.dart';
 import 'package:open_photo_frame/infrastructure/services/noop_sync_service.dart';
 import 'package:open_photo_frame/infrastructure/services/photo_service.dart';
@@ -86,6 +87,21 @@ class RecordingStrategy extends FirstPhotoStrategy
     List<PhotoEntry> photos,
     bool Function(PhotoEntry) isSuitable,
   ) => null;
+}
+
+/// Shows the pictures in turn and counts how many were picked.
+class InTurnStrategy implements PlaylistStrategy {
+  int picked = 0;
+
+  @override
+  String get id => 'turn';
+
+  @override
+  String get name => 'Turn';
+
+  @override
+  PhotoEntry? nextPhoto(List<PhotoEntry> photos) =>
+      photos.isEmpty ? null : photos[picked++ % photos.length];
 }
 
 void main() {
@@ -287,6 +303,103 @@ void main() {
       expect(service.nextPhoto(), a);
       expect(service.replaceUnplayable(a), isNull);
       expect(service.previousPhoto(), isNull);
+    });
+  });
+
+  group('looking at the next picture', () {
+    late InTurnStrategy strategy;
+    late PhotoService service;
+    late PhotoEntry a, b, c;
+
+    setUp(() async {
+      strategy = InTurnStrategy();
+      a = photo('a.jpg');
+      b = photo('b.jpg');
+      c = photo('c.jpg');
+      repository.photos = [a, b, c];
+      service = PhotoService(
+        syncProviderFactory: NoOpSyncService.new,
+        playlistStrategy: strategy,
+        repository: repository,
+        configProvider: config,
+        storageProvider: storage,
+      );
+      await service.initialize();
+      expect(service.nextPhoto(), a);
+    });
+
+    test('does not move on and picks only once', () {
+      expect(service.peekNextPhoto(), b);
+      expect(service.peekNextPhoto(), b);
+      expect(strategy.picked, 2);
+      expect(service.previousPhoto(), a);
+      expect(service.nextPhoto(), b);
+      expect(service.nextPhoto(), c);
+      expect(strategy.picked, 3);
+    });
+
+    test('follows the history after going back', () {
+      service.nextPhoto();
+      expect(service.peekNextPhoto(), c);
+      service.previousPhoto();
+      expect(service.peekNextPhoto(), b);
+      expect(service.nextPhoto(), b);
+      expect(service.nextPhoto(), c);
+    });
+
+    test('a new picture goes first, the picked one follows', () {
+      expect(service.peekNextPhoto(), b);
+      final arrived = photo('new.jpg');
+      repository.update([a, b, c, arrived]);
+
+      expect(service.peekNextPhoto(), arrived);
+      expect(service.isShowingNewPhoto, isFalse);
+      expect(service.nextPhoto(), arrived);
+      expect(service.isShowingNewPhoto, isTrue);
+      expect(service.nextPhoto(), b);
+    });
+
+    test('a new picture that vanished is left out', () {
+      final arrived = photo('new.jpg');
+      repository.update([a, b, c, arrived]);
+      arrived.file.deleteSync();
+      expect(service.peekNextPhoto(), b);
+      expect(service.nextPhoto(), b);
+    });
+
+    test('picks another one if the picked one is deleted or unplayable', () {
+      expect(service.peekNextPhoto(), b);
+      repository.update([a, c]);
+      final other = service.peekNextPhoto();
+      expect(other, isNot(b));
+      expect(service.nextPhoto(), other);
+
+      final next = service.peekNextPhoto()!..unplayable = true;
+      expect(service.nextPhoto(), isNot(next));
+    });
+
+    test('uses the current entry of a picture after a rescan', () {
+      expect(service.peekNextPhoto(), b);
+      final rescanned = photo('b.jpg', year: 2020);
+      repository.update([a, rescanned, c]);
+      expect(service.nextPhoto(), same(rescanned));
+    });
+
+    test('picks again if the order was changed', () {
+      service.peekNextPhoto();
+      config.photoOrder = PhotoOrder.name;
+      expect(service.peekNextPhoto(), c);
+      config.photoOrderReversed = !config.photoOrderReversed;
+      expect(service.peekNextPhoto(), a);
+      expect(strategy.picked, 4);
+    });
+
+    test('does not repeat the only picture once there are others', () {
+      config.showNewPhotosFirst = false;
+      repository.update([a]);
+      expect(service.peekNextPhoto(), a);
+      repository.update([a, old, b, c]);
+      expect(service.nextPhoto(), b);
     });
   });
 

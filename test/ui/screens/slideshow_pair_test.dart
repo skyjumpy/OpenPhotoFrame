@@ -221,6 +221,69 @@ void main() {
     });
   });
 
+  /// Whether a photo is in memory, decoded for [area].
+  Future<bool> isLoaded(String name, Size area) async {
+    final file = File('${tempDir.path}/$name.png');
+    final status = await PhotoSlide.createOptimizedProvider(
+      file,
+      area,
+    ).obtainCacheStatus(configuration: ImageConfiguration.empty);
+    return status!.live;
+  }
+
+  testWidgets('has the next pair ready', (tester) async {
+    const half = Size(957, 1080);
+    const all = Size(1920, 1080);
+    await run(tester, [
+      'a_400x300',
+      'b_300x400',
+      'c_300x400',
+      'd_300x400',
+      'e_400x300',
+    ], () async {
+      expect(shown(tester), 'a');
+      expect(await isLoaded('b_300x400', half), isTrue);
+      expect(await isLoaded('c_300x400', half), isTrue);
+      expect(await isLoaded('d_300x400', half), isFalse);
+
+      // Without its partner the photo gets another one
+      await tester.runAsync(
+        () => repository.deletePhoto(repository.photos[2]),
+      );
+      await settle(tester);
+      expect(shown(tester), 'a');
+      expect(await isLoaded('c_300x400', half), isFalse);
+      expect(await isLoaded('d_300x400', half), isTrue);
+
+      // Shown at once, without time to load anything
+      await tester.flingFrom(const Offset(960, 500), const Offset(-400, 0), 2000);
+      await tester.pump();
+      expect(shown(tester), 'a b d');
+      await settle(tester);
+      expect(shown(tester), 'b d');
+      expect(await isLoaded('e_400x300', all), isTrue);
+    });
+  });
+
+  testWidgets('a pair that is ready waits for new photos', (tester) async {
+    await run(tester, ['a_400x300', 'b_300x400', 'c_300x400'], () async {
+      final arrived = [
+        await photo(tester, 'x_400x300'),
+        await photo(tester, 'y_300x400'),
+        await photo(tester, 'z_300x400'),
+      ];
+      repository.update([...repository.photos, ...arrived]);
+      await settle(tester);
+      expect(shown(tester), 'x');
+      await swipe(tester, forward: true);
+      expect(shown(tester), 'y z');
+      await swipe(tester, forward: true);
+      expect(shown(tester), 'b c');
+      await swipe(tester, forward: false);
+      expect(shown(tester), 'y z');
+    });
+  });
+
   testWidgets('shows single photos if the option is off', (tester) async {
     config = MemoryConfig()
       ..syncIntervalMinutes = 0

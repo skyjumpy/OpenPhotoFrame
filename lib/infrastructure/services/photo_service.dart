@@ -9,6 +9,7 @@ import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../domain/models/photo_fit.dart';
+import '../../domain/models/photo_order.dart';
 import 'photo_shape_reader.dart';
 
 /// Factory function type that creates a SyncProvider from current config
@@ -41,6 +42,23 @@ class _HistoryStep {
 
   PhotoEntry photo;
   PhotoEntry? partner;
+
+  /// True if one of the photos has just arrived.
+  bool isNew = false;
+
+  /// Leaves out the photos for which [replace] returns null. If one of a pair is
+  /// left, it stays alone. Returns false if nothing is left.
+  bool update(PhotoEntry? Function(PhotoEntry) replace) {
+    final oldPartner = partner;
+    final left = [
+      replace(photo),
+      if (oldPartner != null) replace(oldPartner),
+    ].nonNulls.toList();
+    if (left.isEmpty) return false;
+    photo = left.first;
+    partner = left.length > 1 ? left.last : null;
+    return true;
+  }
 }
 
 class PhotoService extends ChangeNotifier {
@@ -64,7 +82,15 @@ class PhotoService extends ChangeNotifier {
   // History management
   final List<_HistoryStep> _history = [];
   int _historyIndex = -1;
-  
+
+  // Steps chosen early by peekNextPhoto(), so that they can be loaded before
+  // it is their turn: one with a newly arrived picture, and one picked by the
+  // strategy. The second one waits as long as there are new pictures.
+  _HistoryStep? _upcomingNew;
+  _HistoryStep? _upcoming;
+  (PhotoOrder, bool)? _upcomingOrder;
+  bool _wasOnlyPhoto = false; // When _upcoming was picked
+
   // Newly arrived pictures, waiting to be shown before the normal order resumes
   static const maxWaitingNewPhotos = 20;
   final List<PhotoEntry> _newPhotos = [];
@@ -99,7 +125,8 @@ class PhotoService extends ChangeNotifier {
   Stream<void> get onPhotosChanged => _photosChangedController.stream;
 
   /// True if newly arrived pictures are waiting to be shown.
-  bool get hasNewPhotos => _newPhotos.isNotEmpty;
+  bool get hasNewPhotos =>
+      _upcomingNew != null || _newPhotos.isNotEmpty;
 
   /// True if the picture returned last is a newly arrived one.
   bool get isShowingNewPhoto => _isShowingNewPhoto;
@@ -206,7 +233,7 @@ class PhotoService extends ChangeNotifier {
   void _rememberCurrentPhotos() {
     _knownPaths = _repository.photos.map((p) => p.file.path).toSet();
     _knownSource = _currentSource;
-    _newPhotos.clear();
+    _forgetNewPhotos();
   }
 
   /// Queues pictures that were not there at the last change.
@@ -223,7 +250,7 @@ class PhotoService extends ChangeNotifier {
     // Storage may be briefly unavailable. Keep what we know, so that the whole
     // collection does not count as new when it comes back.
     if (photos.isEmpty) {
-      _newPhotos.clear();
+      _forgetNewPhotos();
       return;
     }
 
@@ -234,7 +261,7 @@ class PhotoService extends ChangeNotifier {
     _newPhotos.removeWhere((p) => !paths.contains(p.file.path));
 
     if (!_configProvider.showNewPhotosFirst) {
-      _newPhotos.clear();
+      _forgetNewPhotos();
       return;
     }
     if (arrived.isEmpty) return;
@@ -248,10 +275,16 @@ class PhotoService extends ChangeNotifier {
     }
   }
 
+  void _forgetNewPhotos() {
+    _newPhotos.clear();
+    _upcomingNew = null;
+  }
+
   /// Resets slideshow state (history, current position)
   void _resetState() {
     _history.clear();
     _historyIndex = -1;
+    _upcoming = null;
     _isShowingNewPhoto = false;
     _log.info("Slideshow state reset");
   }
@@ -368,40 +401,29 @@ class PhotoService extends ChangeNotifier {
 
   /// Returns the next newly arrived picture, or null if none is waiting.
   PhotoEntry? nextNewPhoto() {
-    while (_newPhotos.isNotEmpty) {
-      final photo = _newPhotos.removeAt(0);
-      if (photo.unplayable) continue;
-      if (!photo.file.existsSync()) continue; // Deleted in the meantime
-      _addToHistory(photo);
-      _orderedStrategy?.markShown(photo);
-      _isShowingNewPhoto = true;
-      return photo;
-    }
-    return null;
+    final step = _chooseNewStep();
+    if (step == null) return null;
+    _upcomingNew = null;
+    _orderedStrategy?.markShown(step.photo);
+    return _show(step);
   }
 
-  void _addToHistory(PhotoEntry photo) {
-    photo.lastShown = DateTime.now();
-    _history.add(_HistoryStep(photo));
+  PhotoEntry _show(_HistoryStep step) {
+    step.photo.lastShown = DateTime.now();
+    _history.add(step);
     // Limit history size to prevent memory leaks (keep last 50)
     if (_history.length > 50) _history.removeAt(0);
     _historyIndex = _history.length - 1;
+    _isShowingNewPhoto = step.isNew;
+    return step.photo;
   }
 
   /// Forgets pictures that no longer exist, so that going back and forth does
   /// not lead to an empty screen.
   void _removeMissingFromHistory() {
     final paths = _repository.photos.map((p) => p.file.path).toSet();
-    bool isMissing(PhotoEntry? photo) => !paths.contains(photo?.file.path);
     for (var i = _history.length - 1; i >= 0; i--) {
-      final step = _history[i];
-      if (isMissing(step.partner)) step.partner = null;
-      if (!isMissing(step.photo)) continue;
-      final partner = step.partner;
-      if (partner != null) {
-        // The other photo of the pair stays
-        step.photo = partner;
-        step.partner = null;
+      if (_history[i].update((p) => paths.contains(p.file.path) ? p : null)) {
         continue;
       }
       _history.removeAt(i);
@@ -423,13 +445,59 @@ class PhotoService extends ChangeNotifier {
     _isShowingNewPhoto = false;
 
     // 3. Otherwise, pick one from the whole collection
-    final photos = _repository.photos.where((p) => !p.unplayable).toList();
-    final photo = _playlistStrategy.nextPhoto(photos);
-    
-    if (photo != null) {
-      _addToHistory(photo);
+    final step = _chooseStep();
+    _upcoming = null;
+    return step == null ? null : _show(step);
+  }
+
+  /// The photo that [nextPhoto] will return, unless something changes until
+  /// then. Does not move on, so that the photo can be loaded in advance.
+  /// [partnerFor] can be asked for it, too.
+  PhotoEntry? peekNextPhoto() {
+    if (_historyIndex < _history.length - 1) {
+      return _history[_historyIndex + 1].photo;
     }
-    return photo;
+    return (_chooseNewStep() ?? _chooseStep())?.photo;
+  }
+
+  /// Takes the next newly arrived picture, or returns what was taken before.
+  _HistoryStep? _chooseNewStep() {
+    bool canShow(PhotoEntry p) => !p.unplayable && p.file.existsSync();
+    final chosen = _upcomingNew;
+    if (chosen != null &&
+        chosen.update((p) => canShow(p) && containsPhoto(p) ? p : null)) {
+      return chosen;
+    }
+    _upcomingNew = null;
+    while (_newPhotos.isNotEmpty) {
+      final photo = _newPhotos.removeAt(0);
+      if (canShow(photo)) {
+        return _upcomingNew = _HistoryStep(photo)..isNew = true;
+      }
+    }
+    return null;
+  }
+
+  /// Picks a photo from the whole collection, or returns what was picked before.
+  /// That is kept as long as it can be shown, because for the strategy it
+  /// already counts as shown.
+  _HistoryStep? _chooseStep() {
+    final photos = _repository.photos.where((p) => !p.unplayable).toList();
+    final order = (_configProvider.photoOrder, _configProvider.photoOrderReversed);
+    final chosen = _upcoming;
+    if (chosen != null &&
+        _upcomingOrder == order &&
+        // Don't repeat the only photo now that there are others
+        (!_wasOnlyPhoto || photos.length == 1)) {
+      // A rescan may have replaced the entries
+      PhotoEntry? currentEntry(PhotoEntry old) =>
+          photos.where((p) => p.file.path == old.file.path).firstOrNull;
+      if (chosen.update(currentEntry)) return chosen;
+    }
+    _upcomingOrder = order;
+    _wasOnlyPhoto = photos.length == 1;
+    final photo = _playlistStrategy.nextPhoto(photos);
+    return _upcoming = photo == null ? null : _HistoryStep(photo);
   }
 
   PhotoEntry? previousPhoto() {
@@ -444,15 +512,19 @@ class PhotoService extends ChangeNotifier {
   }
   
   /// Returns the second portrait photo to show next to [photo], which was just
-  /// returned by [nextPhoto], [previousPhoto] or [nextNewPhoto]. Null if
-  /// [photo] is shown alone.
+  /// returned by [nextPhoto], [previousPhoto], [nextNewPhoto] or
+  /// [peekNextPhoto]. Null if [photo] is shown alone.
   ///
   /// Newly arrived photos are paired with each other first. Going back in the
   /// history shows the same pairs again.
   Future<PhotoEntry?> partnerFor(PhotoEntry photo) async {
-    if (_historyIndex < 0) return null;
-    final step = _history[_historyIndex];
-    if (step.photo.file.path != photo.file.path) return null;
+    final step = [
+      if (_historyIndex >= 0) _history[_historyIndex],
+      if (_historyIndex < _history.length - 1) _history[_historyIndex + 1],
+      ?_upcomingNew,
+      ?_upcoming,
+    ].where((s) => s.photo.file.path == photo.file.path).firstOrNull;
+    if (step == null) return null;
 
     await _readShape(photo);
     for (final newPhoto in _newPhotos.toList()) {
@@ -461,9 +533,11 @@ class PhotoService extends ChangeNotifier {
 
     final partner = step.partner;
     if (partner != null && !partner.unplayable) return partner;
-    // Only the latest step is still open, the others stay as they were shown.
-    // It may also be gone or have got a partner while the shapes were read.
-    if (_history.lastOrNull != step || !_isPairable(photo)) return null;
+    // The latest step and those to come are still open, the others stay as they
+    // were shown. It may also be gone or have got a partner while the shapes
+    // were read.
+    final isOpen = [_history.lastOrNull, _upcomingNew, _upcoming].contains(step);
+    if (!isOpen || !_isPairable(photo)) return null;
 
     bool isSuitable(PhotoEntry candidate) =>
         candidate.file.path != photo.file.path &&
@@ -473,7 +547,8 @@ class PhotoService extends ChangeNotifier {
     if (newPartner != null) {
       _newPhotos.remove(newPartner);
       _orderedStrategy?.markShown(newPartner);
-      _isShowingNewPhoto = true;
+      step.isNew = true;
+      if (step == _history.lastOrNull) _isShowingNewPhoto = true;
     }
     final found = newPartner ??
         _orderedStrategy?.nextPartner(_repository.photos, isSuitable);

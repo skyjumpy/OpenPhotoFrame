@@ -27,10 +27,14 @@ class PhotoSlide extends StatelessWidget {
   /// Creates an image provider optimized for the screen size.
   /// This significantly speeds up decoding on slower devices.
   static ImageProvider createOptimizedProvider(File file, Size screenSize) {
+    return createProvider(file, decodeSize(screenSize));
+  }
+
+  /// The longest side of the images that [createOptimizedProvider] loads.
+  static int decodeSize(Size screenSize) {
     // Use the larger dimension to ensure the image covers the screen
     // Adding some buffer for quality (1.2x)
-    final targetSize = (screenSize.longestSide * 1.2).toInt();
-    return createProvider(file, targetSize);
+    return (screenSize.longestSide * 1.2).toInt();
   }
 
   /// Decodes [file] with its longest side at most [size]. Videos are shown as
