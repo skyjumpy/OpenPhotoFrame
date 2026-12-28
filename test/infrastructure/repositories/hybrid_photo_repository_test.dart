@@ -165,6 +165,18 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set customPhotoPath(String? value) {}
 
   @override
+  bool get showNewPhotosFirst => true;
+
+  @override
+  set showNewPhotosFirst(bool value) {}
+
+  @override
+  int get newPhotoDurationSeconds => 30;
+
+  @override
+  set newPhotoDurationSeconds(int value) {}
+
+  @override
   bool get showPhotoInfo => false;
 
   @override
@@ -278,6 +290,61 @@ void main() {
 
       expect(repository.photos.length, 1);
       expect(repository.photos.first.file.path, nestedFile.path);
+    });
+
+    test('ignores hidden folders and Syncthing temporary files', () async {
+      Future<void> write(String path) async {
+        final file = File('${tempDir.path}/$path');
+        await file.parent.create(recursive: true);
+        await file.writeAsString('image');
+      }
+
+      await write('photo.jpg');
+      await write('.stversions/deleted~20261201-120000.jpg');
+      await write('Camera/.thumbnails/1.jpg');
+      await write('Camera/.syncthing.incoming.jpg.tmp');
+      await write('.trashed-1-photo.jpg');
+
+      await repository.initialize();
+
+      expect(
+        repository.photos.map((p) => p.file.path),
+        ['${tempDir.path}/photo.jpg'],
+      );
+    });
+
+    test('polling finds and drops pictures in existing subfolders', () async {
+      final album = await Directory('${tempDir.path}/Camera').create();
+      final known = File('${album.path}/known.jpg');
+      await known.writeAsString('image');
+
+      final pollingRepository = HybridPhotoRepository(
+        storageProvider: storageProvider,
+        metadataProvider: FakeMetadataProvider(),
+        configProvider: FakeConfigProvider(),
+        pollInterval: const Duration(milliseconds: 50),
+      );
+      addTearDown(pollingRepository.dispose);
+      await pollingRepository.initialize();
+      final knownEntry = pollingRepository.photos.single;
+
+      var notifications = 0;
+      pollingRepository.onPhotosChanged.listen((_) => notifications++);
+
+      await Future.delayed(const Duration(milliseconds: 300));
+      expect(notifications, 0, reason: 'nothing changed');
+
+      final added = File('${album.path}/new.jpg');
+      await added.writeAsString('image');
+      await Future.delayed(const Duration(milliseconds: 300));
+      expect(pollingRepository.photos.length, 2);
+      expect(pollingRepository.photos.first, same(knownEntry));
+      expect(notifications, 1);
+
+      await added.delete();
+      await Future.delayed(const Duration(milliseconds: 300));
+      expect(pollingRepository.photos.single, same(knownEntry));
+      expect(notifications, 2);
     });
   });
 }

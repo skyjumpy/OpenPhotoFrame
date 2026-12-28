@@ -189,6 +189,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     // Restart slideshow timer if we have photos
     if (_currentPhoto != null) {
       _startTimer();
+      _showNewPhotosIfWaiting();
     }
     
     // IMPORTANT: Always re-apply schedule state when resuming
@@ -254,7 +255,10 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     } else {
       await displayController.setMode(DisplayMode.normal);
     }
-    if (mounted) setState(() => _isDisplayOff = false);
+    if (mounted) {
+      setState(() => _isDisplayOff = false);
+      _showNewPhotosIfWaiting();
+    }
   }
   
   /// Apply current schedule state (day/night) based on time
@@ -315,7 +319,10 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       } else {
         await displayController.setMode(DisplayMode.normal);
       }
-      if (mounted) setState(() => _isDisplayOff = false);
+      if (mounted) {
+        setState(() => _isDisplayOff = false);
+        _showNewPhotosIfWaiting();
+      }
     } else if (!isNight && !_isDisplayOff && NativeScreenControlService.isSupported) {
       // Day mode and we think display is on - verify actual screen state.
       // This handles the case where the app was restarted after a crash
@@ -364,9 +371,10 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       if (mounted) {
         final photoService = context.read<PhotoService>();
         
+        if (_showNewPhotosIfWaiting()) return;
+        
         // Only react if the current photo is no longer in the list
         // This handles: directory change, photo deleted
-        // This ignores: new photos added via sync (current photo still valid)
         if (_currentPhoto != null && photoService.containsPhoto(_currentPhoto!)) {
           // Current photo still exists - do nothing, keep displaying it
           return;
@@ -406,13 +414,38 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   void _startTimer() {
     _timer?.cancel();
     final config = context.read<ConfigProvider>();
-    final slideDuration = Duration(seconds: config.slideDurationSeconds);
+    final service = context.read<PhotoService>();
+    final isNewPhoto = service.isShowingNewPhoto;
+    final slideDuration = Duration(
+      seconds: isNewPhoto ? config.newPhotoDurationSeconds : config.slideDurationSeconds,
+    );
     _timer = Timer.periodic(slideDuration, (timer) {
       _nextSlide();
+      // New and shuffled pictures can have different durations
+      if (service.isShowingNewPhoto != isNewPhoto) _startTimer();
     });
   }
 
+  /// Interrupts the shuffle to show pictures that just arrived. They stay
+  /// waiting while the display is off or the slideshow is stopped (app in the
+  /// background, settings open). Returns true if a new picture is shown.
+  bool _showNewPhotosIfWaiting() {
+    final service = context.read<PhotoService>();
+    final isRunning = _timer?.isActive ?? false;
+    if (!isRunning || _isDisplayOff || service.isShowingNewPhoto) return false;
+
+    final photo = service.nextNewPhoto();
+    if (photo == null) return false;
+
+    _transitionTo(photo);
+    _startTimer();
+    return true;
+  }
+
   void _nextSlide() {
+    // Nobody can see the slides, so don't use up newly arrived pictures
+    if (_isDisplayOff) return;
+
     final service = context.read<PhotoService>();
     final photo = service.nextPhoto();
     
@@ -451,6 +484,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       
       // Restart timer when returning from settings
       _startTimer();
+      _showNewPhotosIfWaiting();
     });
   }
 

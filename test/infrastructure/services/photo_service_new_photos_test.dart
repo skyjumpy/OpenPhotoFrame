@@ -1,0 +1,186 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_photo_frame/domain/interfaces/photo_repository.dart';
+import 'package:open_photo_frame/domain/interfaces/playlist_strategy.dart';
+import 'package:open_photo_frame/domain/interfaces/storage_provider.dart';
+import 'package:open_photo_frame/domain/models/photo_entry.dart';
+import 'package:open_photo_frame/infrastructure/services/json_config_service.dart';
+import 'package:open_photo_frame/infrastructure/services/noop_sync_service.dart';
+import 'package:open_photo_frame/infrastructure/services/photo_service.dart';
+
+class FakeRepository implements PhotoRepository {
+  final _controller = StreamController<void>.broadcast(sync: true);
+
+  @override
+  List<PhotoEntry> photos = [];
+
+  @override
+  Stream<void> get onPhotosChanged => _controller.stream;
+
+  void update(List<PhotoEntry> newPhotos) {
+    photos = newPhotos;
+    _controller.add(null);
+  }
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<void> reinitialize() async => _controller.add(null);
+
+  @override
+  void dispose() => _controller.close();
+}
+
+class FakeStorageProvider implements StorageProvider {
+  final directoryChanged = StreamController<void>.broadcast();
+
+  @override
+  Future<Directory> getPhotoDirectory() async => Directory.systemTemp;
+
+  @override
+  bool get isReadOnly => true;
+
+  @override
+  Stream<void> get onDirectoryChanged => directoryChanged.stream;
+}
+
+/// Always picks the first picture, so anything else must be a new picture.
+class FirstPhotoStrategy implements PlaylistStrategy {
+  @override
+  String get id => 'first';
+
+  @override
+  String get name => 'First';
+
+  @override
+  PhotoEntry? nextPhoto(List<PhotoEntry> photos) => photos.firstOrNull;
+}
+
+void main() {
+  late Directory tempDir;
+  late FakeRepository repository;
+  late FakeStorageProvider storage;
+  late JsonConfigService config;
+  late PhotoService service;
+  late PhotoEntry old;
+
+  // Sync tools keep the original date, so new pictures can have any date
+  PhotoEntry photo(String name, {int year = 2015}) {
+    final file = File('${tempDir.path}/$name')..writeAsStringSync('image');
+    return PhotoEntry(file: file, date: DateTime(year), sizeBytes: 5);
+  }
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('new_photos_test_');
+    old = photo('old.jpg', year: 2026);
+    repository = FakeRepository()..photos = [old];
+    storage = FakeStorageProvider();
+    config = JsonConfigService()..syncIntervalMinutes = 0;
+    service = PhotoService(
+      syncProviderFactory: NoOpSyncService.new,
+      playlistStrategy: FirstPhotoStrategy(),
+      repository: repository,
+      configProvider: config,
+      storageProvider: storage,
+    );
+    await service.initialize();
+  });
+
+  tearDown(() async {
+    service.dispose();
+    await storage.directoryChanged.close();
+    await tempDir.delete(recursive: true);
+  });
+
+  test('pictures present at start are not new', () {
+    repository.update([old]);
+    expect(service.hasNewPhotos, isFalse);
+    expect(service.nextPhoto(), old);
+    expect(service.isShowingNewPhoto, isFalse);
+  });
+
+  test('shows arrived pictures once, then resumes the shuffle', () {
+    final a = photo('a.jpg', year: 2010);
+    final b = photo('b.jpg', year: 2005);
+    repository.update([old, a, b]);
+
+    expect(service.nextPhoto(), b);
+    expect(service.isShowingNewPhoto, isTrue);
+    expect(service.nextPhoto(), a);
+    expect(service.isShowingNewPhoto, isTrue);
+    expect(service.nextPhoto(), old);
+    expect(service.isShowingNewPhoto, isFalse);
+  });
+
+  test('skips new pictures that vanish while waiting', () {
+    final a = photo('a.jpg', year: 2010);
+    final b = photo('b.jpg', year: 2011);
+    final c = photo('c.jpg', year: 2012);
+    repository.update([old, a, b, c]);
+
+    repository.update([old, b, c]); // a: noticed by the repository
+    b.file.deleteSync(); // b: not noticed yet
+    expect(service.nextPhoto(), c);
+    expect(service.nextPhoto(), old);
+  });
+
+  test('a large delivery only queues the latest pictures', () {
+    const max = PhotoService.maxWaitingNewPhotos;
+    final many = [for (var i = 0; i < max + 30; i++) photo('$i.jpg', year: 1900 + i)];
+    repository.update([old, ...many]);
+
+    final shown = [for (var i = 0; i < max; i++) service.nextPhoto()];
+    expect(shown, many.sublist(30));
+    expect(service.nextPhoto(), old);
+  });
+
+  test('collection is not new after storage was briefly unavailable', () {
+    final a = photo('a.jpg');
+    repository.update([old, a]);
+    service.nextPhoto();
+
+    repository.update([]);
+    repository.update([old, a]);
+    expect(service.hasNewPhotos, isFalse);
+  });
+
+  test('pictures of another folder or album are not new', () async {
+    repository.photos = [photo('a.jpg'), photo('b.jpg')];
+    storage.directoryChanged.add(null);
+    await pumpEventQueue();
+    expect(service.hasNewPhotos, isFalse);
+
+    config.activeSourceType = 'device_photos';
+    config.setSourceConfig('device_photos', {'albumId': 'x'});
+    repository.update([photo('c.jpg')]);
+    expect(service.hasNewPhotos, isFalse);
+
+    final d = photo('d.jpg');
+    repository.update([...repository.photos, d]);
+    expect(service.nextPhoto(), d);
+  });
+
+  test('can be switched off', () {
+    config.showNewPhotosFirst = false;
+    repository.update([old, photo('a.jpg')]);
+    expect(service.hasNewPhotos, isFalse);
+
+    config.showNewPhotosFirst = true;
+    repository.update(repository.photos);
+    expect(service.hasNewPhotos, isFalse);
+  });
+
+  test('can go back to earlier pictures after a new one', () {
+    service.nextPhoto();
+    final a = photo('a.jpg');
+    repository.update([old, a]);
+    service.nextNewPhoto();
+
+    expect(service.previousPhoto(), old);
+    expect(service.isShowingNewPhoto, isFalse);
+    expect(service.nextPhoto(), a);
+  });
+}

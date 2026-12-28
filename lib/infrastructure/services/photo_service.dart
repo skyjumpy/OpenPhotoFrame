@@ -55,6 +55,16 @@ class PhotoService extends ChangeNotifier {
   final List<PhotoEntry> _history = [];
   int _historyIndex = -1;
   
+  // Newly arrived pictures, waiting to be shown before the shuffle resumes
+  static const maxWaitingNewPhotos = 20;
+  final List<PhotoEntry> _newPhotos = [];
+  Set<String> _knownPaths = {};
+  String? _knownSource;
+  bool _isReinitializing = false;
+  bool _isShowingNewPhoto = false;
+  final _photosChangedController = StreamController<void>.broadcast();
+  StreamSubscription? _repositorySubscription;
+
   // Directory change subscription
   StreamSubscription? _directoryChangeSubscription;
 
@@ -70,7 +80,13 @@ class PhotoService extends ChangeNotifier {
         _configProvider = configProvider,
         _storageProvider = storageProvider;
 
-  Stream<void> get onPhotosChanged => _repository.onPhotosChanged;
+  Stream<void> get onPhotosChanged => _photosChangedController.stream;
+
+  /// True if newly arrived pictures are waiting to be shown.
+  bool get hasNewPhotos => _newPhotos.isNotEmpty;
+
+  /// True if the picture returned last is a newly arrived one.
+  bool get isShowingNewPhoto => _isShowingNewPhoto;
   
   /// Returns true if a sync is currently in progress
   bool get isSyncing => _isSyncing;
@@ -82,7 +98,12 @@ class PhotoService extends ChangeNotifier {
     _log.info("Initializing PhotoService...");
     
     // 1. Initialize Repository (Load local photos)
+    _repositorySubscription = _repository.onPhotosChanged.listen((_) {
+      _detectNewPhotos();
+      _photosChangedController.add(null);
+    });
     await _repository.initialize();
+    _rememberCurrentPhotos();
     
     // 2. Listen for directory changes
     _directoryChangeSubscription = _storageProvider.onDirectoryChanged.listen((_) {
@@ -142,15 +163,76 @@ class PhotoService extends ChangeNotifier {
     _resetState();
     
     // 2. Reinitialize repository with new directory
-    await _repository.reinitialize();
+    _isReinitializing = true;
+    try {
+      await _repository.reinitialize();
+    } finally {
+      _isReinitializing = false;
+      _rememberCurrentPhotos();
+    }
     
     _log.info("Directory change complete");
   }
   
+  /// Identifies the configured photo source. When it changes, all its pictures
+  /// are different, but they did not just arrive.
+  String get _currentSource {
+    final type = _configProvider.activeSourceType;
+    final albumId = _configProvider.getSourceConfig(type)['albumId'];
+    return '$type|${_configProvider.customPhotoPath}|$albumId';
+  }
+
+  /// Takes the current pictures as already known, so none of them counts as new.
+  void _rememberCurrentPhotos() {
+    _knownPaths = _repository.photos.map((p) => p.file.path).toSet();
+    _knownSource = _currentSource;
+    _newPhotos.clear();
+  }
+
+  /// Queues pictures that were not there at the last change.
+  ///
+  /// Compares paths instead of file dates, because sync tools such as Syncthing
+  /// keep the original date of a picture.
+  void _detectNewPhotos() {
+    if (_isReinitializing || _knownPaths.isEmpty || _knownSource != _currentSource) {
+      _rememberCurrentPhotos();
+      return;
+    }
+
+    final photos = _repository.photos;
+    // Storage may be briefly unavailable. Keep what we know, so that the whole
+    // collection does not count as new when it comes back.
+    if (photos.isEmpty) {
+      _newPhotos.clear();
+      return;
+    }
+
+    final paths = photos.map((p) => p.file.path).toSet();
+    final arrived = photos.where((p) => !_knownPaths.contains(p.file.path)).toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    _knownPaths = paths;
+    _newPhotos.removeWhere((p) => !paths.contains(p.file.path));
+
+    if (!_configProvider.showNewPhotosFirst) {
+      _newPhotos.clear();
+      return;
+    }
+    if (arrived.isEmpty) return;
+
+    _log.info("${arrived.length} new photo(s) arrived");
+    _newPhotos.addAll(arrived);
+    // After a large delivery show only the latest ones. The others are part of
+    // the normal shuffle.
+    if (_newPhotos.length > maxWaitingNewPhotos) {
+      _newPhotos.removeRange(0, _newPhotos.length - maxWaitingNewPhotos);
+    }
+  }
+
   /// Resets slideshow state (history, current position)
   void _resetState() {
     _history.clear();
     _historyIndex = -1;
+    _isShowingNewPhoto = false;
     _log.info("Slideshow state reset");
   }
 
@@ -264,32 +346,51 @@ class PhotoService extends ChangeNotifier {
     }
   }
 
+  /// Returns the next newly arrived picture, or null if none is waiting.
+  PhotoEntry? nextNewPhoto() {
+    while (_newPhotos.isNotEmpty) {
+      final photo = _newPhotos.removeAt(0);
+      if (!photo.file.existsSync()) continue; // Deleted in the meantime
+      _addToHistory(photo);
+      _isShowingNewPhoto = true;
+      return photo;
+    }
+    return null;
+  }
+
+  void _addToHistory(PhotoEntry photo) {
+    photo.lastShown = DateTime.now();
+    _history.add(photo);
+    // Limit history size to prevent memory leaks (keep last 50)
+    if (_history.length > 50) _history.removeAt(0);
+    _historyIndex = _history.length - 1;
+  }
+
   PhotoEntry? nextPhoto() {
     // 1. If we are in the past, move forward in history
     if (_historyIndex < _history.length - 1) {
       _historyIndex++;
+      _isShowingNewPhoto = false;
       return _history[_historyIndex];
     }
 
-    // 2. Otherwise, generate new photo
+    // 2. Newly arrived pictures come before the shuffle
+    final newPhoto = nextNewPhoto();
+    if (newPhoto != null) return newPhoto;
+    _isShowingNewPhoto = false;
+
+    // 3. Otherwise, pick one from the whole collection
     final photos = _repository.photos;
     final photo = _playlistStrategy.nextPhoto(photos);
     
     if (photo != null) {
-      photo.lastShown = DateTime.now();
-      _history.add(photo);
-      _historyIndex++;
-      
-      // Limit history size to prevent memory leaks (keep last 50)
-      if (_history.length > 50) {
-        _history.removeAt(0);
-        _historyIndex--;
-      }
+      _addToHistory(photo);
     }
     return photo;
   }
 
   PhotoEntry? previousPhoto() {
+    _isShowingNewPhoto = false;
     if (_historyIndex > 0) {
       _historyIndex--;
       return _history[_historyIndex];
@@ -307,6 +408,8 @@ class PhotoService extends ChangeNotifier {
   void dispose() {
     _syncLoopRunning = false;
     _directoryChangeSubscription?.cancel();
+    _repositorySubscription?.cancel();
+    _photosChangedController.close();
     _repository.dispose();
     super.dispose();
   }
