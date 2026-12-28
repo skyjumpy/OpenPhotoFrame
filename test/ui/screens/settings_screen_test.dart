@@ -70,6 +70,15 @@ void main() {
     expect(config.fillLandscapePhotos, isTrue);
   });
 
+  testWidgets('pairs of portrait photos are off until chosen', (tester) async {
+    final config = MemoryConfig();
+    await openSettings(tester, config);
+
+    expect(config.pairPortraitPhotos, isFalse);
+    await tap(tester, find.text('Portrait photos in pairs'));
+    expect(config.pairPortraitPhotos, isTrue);
+  });
+
   testWidgets('the photo order and its direction are saved', (tester) async {
     final config = MemoryConfig();
     await openSettings(tester, config);

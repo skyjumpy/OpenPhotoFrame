@@ -150,6 +150,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only';
 
   @override
+  String get pairPortraitPhotos => 'Portrait photos in pairs';
+
+  @override
+  String get pairPortraitPhotosSubtitle =>
+      'Shows two portrait photos side by side';
+
+  @override
   String get fillScreen => 'Fill the screen';
 
   @override

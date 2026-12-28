@@ -30,6 +30,8 @@ abstract class ConfigProvider extends ChangeNotifier {
 
   bool get fillLandscapePhotos; // Landscape photos fill the screen (cropped)
   set fillLandscapePhotos(bool value);
+  bool get pairPortraitPhotos; // Two portrait photos side by side
+  set pairPortraitPhotos(bool value);
 
   /// The choice made for a single photo, or null if it follows the setting.
   PhotoFit? getPhotoFit(String path);

@@ -57,8 +57,10 @@ void main() {
     var service = createService();
     await service.load();
     expect(service.fillLandscapePhotos, isFalse);
+    expect(service.pairPortraitPhotos, isFalse);
     expect(service.getPhotoFit(first.path), isNull);
     service.fillLandscapePhotos = true;
+    service.pairPortraitPhotos = true;
     service.setPhotoFit(first.path, PhotoFit.whole);
     service.setPhotoFit(second.path, PhotoFit.fill);
     await service.save();
@@ -66,6 +68,7 @@ void main() {
     service = createService();
     await service.load();
     expect(service.fillLandscapePhotos, isTrue);
+    expect(service.pairPortraitPhotos, isTrue);
     expect(service.getPhotoFit(first.path), PhotoFit.whole);
     expect(service.getPhotoFit(second.path), PhotoFit.fill);
 

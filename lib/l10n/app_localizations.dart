@@ -356,6 +356,18 @@ abstract class AppLocalizations {
   /// **'Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only'**
   String get fillLandscapePhotosSubtitle;
 
+  /// No description provided for @pairPortraitPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait photos in pairs'**
+  String get pairPortraitPhotos;
+
+  /// No description provided for @pairPortraitPhotosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows two portrait photos side by side'**
+  String get pairPortraitPhotosSubtitle;
+
   /// No description provided for @fillScreen.
   ///
   /// In en, this message translates to:

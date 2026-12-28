@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/interfaces/display_controller.dart';
 import 'package:open_photo_frame/domain/models/photo_entry.dart';
-import 'package:open_photo_frame/infrastructure/services/photo_service.dart';
 import 'package:open_photo_frame/ui/screens/slideshow_screen.dart';
 import 'package:open_photo_frame/ui/widgets/photo_slide.dart';
 import 'package:open_photo_frame/ui/widgets/still_image.dart';

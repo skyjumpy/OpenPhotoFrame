@@ -37,7 +37,7 @@ void main() {
   late MemoryFile state;
   late MemoryFile metadataCache;
   late DateTime now;
-  late Completer<List<ExifMetadata>> metadata;
+  late Completer<List<PhotoMetadata>> metadata;
 
   setUp(() {
     config = JsonConfigService();
@@ -220,7 +220,7 @@ void main() {
 
     metadata.complete([
       for (final year in [1990, 1970, 1980])
-        ExifMetadata(captureDate: DateTime(year)),
+        (exif: ExifMetadata(captureDate: DateTime(year)), aspectRatio: null),
     ]);
     await pumpEventQueue();
     expect(next(strategy, photos, 3), ['b', 'c', 'a']);
@@ -229,7 +229,7 @@ void main() {
     metadata = Completer();
     final more = [...photos, photo('d', year: 1975)];
     expect(next(strategy, more, 1), ['b']);
-    metadata.complete([const ExifMetadata()]);
+    metadata.complete([(exif: const ExifMetadata(), aspectRatio: null)]);
     await pumpEventQueue();
     expect(next(strategy, more, 1), ['d']);
   });
