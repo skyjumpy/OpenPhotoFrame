@@ -22,6 +22,7 @@ import '../../domain/models/slide_duration.dart';
 import '../widgets/photo_actions_menu.dart';
 import '../widgets/photo_slide.dart';
 import '../widgets/slide_video.dart';
+import '../widgets/still_image.dart';
 import '../widgets/photo_zoom_layer.dart';
 import '../widgets/clock_overlay.dart';
 import '../widgets/photo_info_overlay.dart';
@@ -332,6 +333,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       if (mounted) {
         setState(() => _isDisplayOff = true);
         _updateVideo();
+        // Only the current photo is needed until the morning
+        PaintingBinding.instance.imageCache.clear();
       }
       
     } else if (!isNight && _isDisplayOff) {
@@ -739,6 +742,21 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       // Continue anyway - the image might still load
     }
 
+    // Have the blurred background ready too, so that it doesn't pop in late
+    if (aspectRatio != null &&
+        mounted &&
+        myTransitionId == _transitionId) {
+      final config = context.read<ConfigProvider>();
+      if (config.blurBorders &&
+          _fitFor(photo, aspectRatio, config) == PhotoFit.whole) {
+        try {
+          await _preloadImage(BlurredBackdropImage(imageProvider));
+        } catch (e) {
+          print('Failed to prepare blurred background: $e');
+        }
+      }
+    }
+
     // Check if this transition is still valid (not superseded by a newer one)
     if (!mounted || myTransitionId != _transitionId) {
       return; // A newer transition was started, abort this one
@@ -855,17 +873,24 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _log.info(buffer.toString());
   }
 
-  PhotoFit _automaticFitOf(_SlideItem slide, ConfigProvider config) =>
+  PhotoFit _automaticFitFor(double? aspectRatio, ConfigProvider config) =>
       automaticPhotoFit(
-        aspectRatio: slide.aspectRatio,
+        aspectRatio: aspectRatio,
         screenSize: _screenSize!,
         fillLandscape: config.fillLandscapePhotos,
       );
 
-  /// How a slide is shown: as chosen for this photo, or else as set for all
+  /// How a photo is shown: as chosen for this photo, or else as set for all
+  PhotoFit _fitFor(
+    PhotoEntry photo,
+    double? aspectRatio,
+    ConfigProvider config,
+  ) =>
+      config.getPhotoFit(photo.file.path) ??
+      _automaticFitFor(aspectRatio, config);
+
   PhotoFit _fitOf(_SlideItem slide, ConfigProvider config) =>
-      config.getPhotoFit(slide.photo.file.path) ??
-      _automaticFitOf(slide, config);
+      _fitFor(slide.photo, slide.aspectRatio, config);
 
   /// Switches one photo between filling the screen and being shown whole
   Future<void> _togglePhotoFit(_SlideItem slide) async {
@@ -878,7 +903,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       // Without a choice of its own the photo follows the setting again
       config.setPhotoFit(
         slide.photo.file.path,
-        fit == _automaticFitOf(slide, config) ? null : fit,
+        fit == _automaticFitFor(slide.aspectRatio, config) ? null : fit,
       );
     });
     await config.save();

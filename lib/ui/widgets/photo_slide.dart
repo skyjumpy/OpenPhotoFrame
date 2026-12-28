@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../domain/models/media_type.dart';
 import '../../domain/models/photo_entry.dart';
@@ -62,26 +61,17 @@ class PhotoSlide extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         // No borders to blur if the photo fills the screen
-        if (blurBorders && fit == PhotoFit.whole && photo.isVideo)
+        if (blurBorders && fit == PhotoFit.whole)
+          // Not a BackdropFilter, which blurs the whole screen again for every
+          // frame. On small photo frames that is slow, and the memory use of
+          // the app was seen growing until Android closed it.
           Image(
             image: BlurredBackdropImage(imageProvider),
             fit: BoxFit.cover,
             filterQuality: FilterQuality.medium,
             gaplessPlayback: true,
           )
-        else if (blurBorders && fit == PhotoFit.whole) ...[
-          Image(
-            image: imageProvider,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-          ),
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-            color: Colors.black.withOpacity(0.4),
-            ),
-          ),
-        ] else
+        else
           Container(
             color: Colors.black,
           ),
