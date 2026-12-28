@@ -12,20 +12,96 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settings => 'Einstellungen';
 
   @override
+  String get backToSlideshow => 'Zurück zur Diashow';
+
+  @override
+  String get sectionClockAndPhotoInfo => 'Uhr und Foto-Info';
+
+  @override
+  String get sectionDevice => 'Gerät';
+
+  @override
+  String get sectionDeviceSummary => 'Start, Updates, Version';
+
+  @override
+  String durationPerPhoto(String duration) {
+    return '$duration pro Bild';
+  }
+
+  @override
+  String clockAt(String position) {
+    return 'Uhr $position';
+  }
+
+  @override
+  String get clockOff => 'Uhr aus';
+
+  @override
+  String timeRange(String start, String end) {
+    return '$start bis $end';
+  }
+
+  @override
+  String get off => 'Aus';
+
+  @override
+  String get less => 'Weniger';
+
+  @override
+  String get more => 'Mehr';
+
+  @override
+  String get select => 'Auswählen';
+
+  @override
+  String get selected => 'Ausgewählt';
+
+  @override
+  String get show => 'Anzeigen';
+
+  @override
+  String get preview => 'Vorschau mit Beispielbild';
+
+  @override
+  String get positionTopLeft => 'oben links';
+
+  @override
+  String get positionTopRight => 'oben rechts';
+
+  @override
+  String get positionBottomLeft => 'unten links';
+
+  @override
+  String get positionBottomRight => 'unten rechts';
+
+  @override
+  String get autoUpdateSearch => 'Nach Updates suchen';
+
+  @override
   String get sectionSlideshow => 'Diashow';
 
   @override
-  String get slideDuration => 'Anzeigedauer';
+  String get slideDuration => 'Anzeigedauer pro Bild';
 
   @override
   String get transitionDuration => 'Überblendzeit';
+
+  @override
+  String get showNewPhotosFirst => 'Neue Fotos sofort zeigen';
+
+  @override
+  String get showNewPhotosFirstSubtitle =>
+      'Neu angekommene Bilder kommen zuerst, danach geht es zufällig weiter';
+
+  @override
+  String get newPhotoDuration => 'Neue Fotos zeigen für je';
 
   @override
   String get blurBorders => 'Rand unscharf';
 
   @override
   String get blurBordersSubtitle =>
-      'Bild mit Unschärfe bis zum Bildschirmrand zeichnen';
+      'Füllt schwarze Ränder mit dem unscharfen Bild';
 
   @override
   String get unitMinutes => 'Min';
@@ -40,40 +116,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get showClock => 'Uhr anzeigen';
 
   @override
-  String get showClockSubtitle => 'Uhrzeit auf der Diashow anzeigen';
-
-  @override
   String get size => 'Größe';
 
   @override
   String get position => 'Position';
 
   @override
-  String get sectionPhotoInfo => 'Foto-Informationen';
+  String get sectionPhotoInfo => 'Foto-Info';
 
   @override
   String get showPhotoInfo => 'Foto-Info anzeigen';
 
   @override
-  String get showPhotoInfoSubtitle => 'Datum und Ort auf der Diashow anzeigen';
+  String get showPhotoInfoSubtitle => 'Datum und Ort';
 
   @override
-  String get useScriptFont => 'Schreibschrift verwenden';
+  String get useScriptFont => 'Schreibschrift';
 
   @override
-  String get useScriptFontSubtitle =>
-      'Metadaten in eleganter Handschrift anzeigen';
+  String get resolveLocationNames => 'Ortsnamen anzeigen';
 
   @override
-  String get resolveLocationNames => 'Ortsnamen auflösen';
-
-  @override
-  String get resolveLocationNamesSubtitle =>
-      'OpenStreetMap nutzen um Ortsnamen statt Koordinaten anzuzeigen';
-
-  @override
-  String get nominatimHint =>
-      'Verwendet Nominatim (OpenStreetMap). Kein API-Schlüssel erforderlich.';
+  String get resolveLocationNamesSubtitle => 'Fragt OpenStreetMap';
 
   @override
   String get sectionPhotoSource => 'Fotoquelle';
@@ -82,7 +146,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appFolder => 'App-Ordner';
 
   @override
-  String get appFolderSubtitle => 'Fotos im App-Ordner gespeichert';
+  String get appFolderSubtitle =>
+      'Bilder im eigenen Ordner der App, werden beim Deinstallieren gelöscht';
 
   @override
   String get appFolderWarning =>
@@ -92,20 +157,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get devicePhotos => 'Geräte-Fotos';
 
   @override
-  String get devicePhotosSubtitle => 'Fotos vom Gerät anzeigen';
+  String get devicePhotosSubtitle =>
+      'Bilder und Alben aus der Android-Fotobibliothek';
 
   @override
   String get localFolder => 'Lokaler Ordner';
 
   @override
-  String get localFolderSubtitle => 'Fotos aus einem lokalen Ordner verwenden';
+  String get localFolderSubtitle =>
+      'Bilder aus einem Ordner deiner Wahl, zum Beispiel DCIM mit Syncthing';
 
   @override
   String get nextcloud => 'Nextcloud';
 
   @override
   String get nextcloudSubtitle =>
-      'Von Nextcloud öffentlichem Link synchronisieren';
+      'Bilder von einem Nextcloud-Link oder WebDAV-Server laden';
 
   @override
   String get loading => 'Lädt...';
@@ -114,7 +181,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get loadingAlbums => 'Alben werden geladen...';
 
   @override
-  String get tapToLoadAlbums => 'Tippen um Fotoalben zu laden';
+  String get oneAlbum => 'Ein Album';
 
   @override
   String get load => 'Laden';
@@ -124,9 +191,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get allPhotos => 'Alle Fotos';
-
-  @override
-  String get refreshAlbums => 'Alben aktualisieren';
 
   @override
   String get change => 'Ändern';
@@ -243,9 +307,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get autoSyncInterval => 'Auto-Sync-Intervall';
 
   @override
-  String get disabled => 'Deaktiviert';
-
-  @override
   String get deleteOrphanedFiles => 'Verwaiste Dateien löschen';
 
   @override
@@ -332,53 +393,42 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get sectionDisplaySchedule => 'Anzeige-Zeitplan';
+  String get sectionDisplaySchedule => 'Nachtruhe';
 
   @override
-  String get dayNightSchedule => 'Tag/Nacht-Zeitplan';
+  String get dayNightSchedule => 'Nachts ausschalten';
 
   @override
-  String get dayNightScheduleSubtitle => 'Display nachts ausschalten';
+  String get dayNightScheduleSubtitle =>
+      'Der Bildschirm wird zu festen Zeiten dunkel';
 
   @override
-  String get dayStartsAt => 'Tag beginnt um';
+  String get dayStartsAt => 'Einschalten um';
 
   @override
-  String get nightStartsAt => 'Nacht beginnt um';
+  String get nightStartsAt => 'Ausschalten um';
 
   @override
   String get differentNightTimeOnFridaysAndSaturdays =>
-      'Andere Nachtzeit freitags und samstags';
+      'Freitag und Samstag andere Zeit';
 
   @override
   String get differentNightTimeFridaysAndSaturdays =>
-      'Nacht beginnt freitags und samstags um';
+      'Ausschalten am Freitag und Samstag um';
 
   @override
-  String get nativeScreenOff => 'Natives Ausschalten';
-
-  @override
-  String get nativeScreenOffEnabledSubtitle =>
-      'Geräte-Admin verwenden um Bildschirm komplett auszuschalten';
-
-  @override
-  String get nativeScreenOffDisabledSubtitle =>
-      'Erfordert Geräte-Admin-Berechtigung';
+  String get nativeScreenOff => 'Bildschirm ganz ausschalten';
 
   @override
   String get deviceAdminExplanation =>
-      'Die Geräte-Admin-Berechtigung wird benötigt, um den Bildschirm vollständig auszuschalten. Ohne sie wird das Display nur gedimmt.';
+      'Ohne Geräte-Admin-Erlaubnis wird er nur schwarz';
 
   @override
-  String get grantDeviceAdmin => 'Geräte-Admin gewähren';
-
-  @override
-  String get deviceAdminEnabled =>
-      'Geräte-Admin aktiviert - Bildschirm wird komplett ausgeschaltet';
+  String get grantDeviceAdmin => 'Erlauben';
 
   @override
   String get screenLockWarning =>
-      'Wichtig: Die Bildschirmsperre (PIN/Muster/Passwort) muss deaktiviert sein, damit das automatische Aufwachen funktioniert. Gehe zu Einstellungen → Sicherheit → Bildschirmsperre → Keine.';
+      'Wacht nur wieder auf, wenn in Android keine Bildschirmsperre (PIN, Muster, Passwort) eingestellt ist';
 
   @override
   String get deviceAdminActive => 'Geräte-Admin aktiv';
@@ -388,23 +438,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Um diese App zu deinstallieren, muss zuerst die Geräte-Admin-Berechtigung in den Android-Einstellungen deaktiviert werden.';
 
   @override
-  String get openDeviceAdminSettings => 'Geräte-Admin-Einstellungen öffnen';
+  String get openDeviceAdminSettings => 'Einstellungen öffnen';
 
   @override
-  String get sectionAndroid => 'Android';
+  String get startOnBoot => 'Beim Einschalten starten';
 
   @override
-  String get startOnBoot => 'Bei Start öffnen';
-
-  @override
-  String get startOnBootSubtitle => 'App automatisch beim Gerätestart öffnen';
+  String get startOnBootSubtitle =>
+      'Öffnet die Diashow, sobald der Rahmen hochfährt';
 
   @override
   String get keepAppRunning => 'App am Laufen halten';
 
   @override
   String get keepAppRunningSubtitle =>
-      'Verhindern, dass die App bei wenig Speicher beendet wird';
+      'Verhindert, dass Android die App bei wenig Speicher beendet';
 
   @override
   String get notificationPermissionRequired =>
@@ -508,17 +556,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get screenOrientation => 'Bildschirmausrichtung';
 
   @override
-  String get screenOrientationAuto => 'Automatisch (Sensor)';
+  String get screenOrientationAuto => 'Automatisch';
 
   @override
-  String get screenOrientationPortraitUp => 'Hochformat';
+  String get screenOrientationPortraitUp => 'Hoch';
 
   @override
-  String get screenOrientationPortraitDown => 'Hochformat (auf dem Kopf)';
+  String get screenOrientationPortraitDown => 'Hoch gedreht';
 
   @override
-  String get screenOrientationLandscapeLeft => 'Querformat (links)';
+  String get screenOrientationLandscapeLeft => 'Quer';
 
   @override
-  String get screenOrientationLandscapeRight => 'Querformat (rechts)';
+  String get screenOrientationLandscapeRight => 'Quer gedreht';
 }

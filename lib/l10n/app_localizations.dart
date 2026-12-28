@@ -104,6 +104,126 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @backToSlideshow.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to slideshow'**
+  String get backToSlideshow;
+
+  /// No description provided for @sectionClockAndPhotoInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock and photo info'**
+  String get sectionClockAndPhotoInfo;
+
+  /// No description provided for @sectionDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get sectionDevice;
+
+  /// No description provided for @sectionDeviceSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Start, updates, version'**
+  String get sectionDeviceSummary;
+
+  /// No description provided for @durationPerPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} per photo'**
+  String durationPerPhoto(String duration);
+
+  /// No description provided for @clockAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock {position}'**
+  String clockAt(String position);
+
+  /// No description provided for @clockOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock off'**
+  String get clockOff;
+
+  /// No description provided for @timeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String timeRange(String start, String end);
+
+  /// No description provided for @off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get off;
+
+  /// No description provided for @less.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get less;
+
+  /// No description provided for @more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
+
+  /// No description provided for @select.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get select;
+
+  /// No description provided for @selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get selected;
+
+  /// No description provided for @show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get show;
+
+  /// No description provided for @preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview with a sample picture'**
+  String get preview;
+
+  /// No description provided for @positionTopLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'top left'**
+  String get positionTopLeft;
+
+  /// No description provided for @positionTopRight.
+  ///
+  /// In en, this message translates to:
+  /// **'top right'**
+  String get positionTopRight;
+
+  /// No description provided for @positionBottomLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'bottom left'**
+  String get positionBottomLeft;
+
+  /// No description provided for @positionBottomRight.
+  ///
+  /// In en, this message translates to:
+  /// **'bottom right'**
+  String get positionBottomRight;
+
+  /// No description provided for @autoUpdateSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for updates'**
+  String get autoUpdateSearch;
+
   /// No description provided for @sectionSlideshow.
   ///
   /// In en, this message translates to:
@@ -113,25 +233,43 @@ abstract class AppLocalizations {
   /// No description provided for @slideDuration.
   ///
   /// In en, this message translates to:
-  /// **'Slide Duration'**
+  /// **'Time per photo'**
   String get slideDuration;
 
   /// No description provided for @transitionDuration.
   ///
   /// In en, this message translates to:
-  /// **'Transition Duration'**
+  /// **'Transition time'**
   String get transitionDuration;
+
+  /// No description provided for @showNewPhotosFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Show new photos right away'**
+  String get showNewPhotosFirst;
+
+  /// No description provided for @showNewPhotosFirstSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Newly arrived photos come first, then the random order continues'**
+  String get showNewPhotosFirstSubtitle;
+
+  /// No description provided for @newPhotoDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Show each new photo for'**
+  String get newPhotoDuration;
 
   /// No description provided for @blurBorders.
   ///
   /// In en, this message translates to:
-  /// **'Blur Borders'**
+  /// **'Blur borders'**
   String get blurBorders;
 
   /// No description provided for @blurBordersSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Extend image to screen size'**
+  /// **'Fills black borders with the blurred photo'**
   String get blurBordersSubtitle;
 
   /// No description provided for @unitMinutes.
@@ -158,12 +296,6 @@ abstract class AppLocalizations {
   /// **'Show Clock'**
   String get showClock;
 
-  /// No description provided for @showClockSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Display time on slideshow'**
-  String get showClockSubtitle;
-
   /// No description provided for @size.
   ///
   /// In en, this message translates to:
@@ -179,7 +311,7 @@ abstract class AppLocalizations {
   /// No description provided for @sectionPhotoInfo.
   ///
   /// In en, this message translates to:
-  /// **'Photo Information'**
+  /// **'Photo info'**
   String get sectionPhotoInfo;
 
   /// No description provided for @showPhotoInfo.
@@ -191,55 +323,43 @@ abstract class AppLocalizations {
   /// No description provided for @showPhotoInfoSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Display date and location on slideshow'**
+  /// **'Date and place'**
   String get showPhotoInfoSubtitle;
 
   /// No description provided for @useScriptFont.
   ///
   /// In en, this message translates to:
-  /// **'Use Script Font'**
+  /// **'Handwriting font'**
   String get useScriptFont;
-
-  /// No description provided for @useScriptFontSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Display metadata in elegant handwritten style'**
-  String get useScriptFontSubtitle;
 
   /// No description provided for @resolveLocationNames.
   ///
   /// In en, this message translates to:
-  /// **'Resolve Location Names'**
+  /// **'Show place names'**
   String get resolveLocationNames;
 
   /// No description provided for @resolveLocationNamesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Use OpenStreetMap to show place names instead of coordinates'**
+  /// **'Asks OpenStreetMap'**
   String get resolveLocationNamesSubtitle;
-
-  /// No description provided for @nominatimHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Uses Nominatim (OpenStreetMap). No API key required.'**
-  String get nominatimHint;
 
   /// No description provided for @sectionPhotoSource.
   ///
   /// In en, this message translates to:
-  /// **'Photo Source'**
+  /// **'Photo source'**
   String get sectionPhotoSource;
 
   /// No description provided for @appFolder.
   ///
   /// In en, this message translates to:
-  /// **'App Folder'**
+  /// **'App folder'**
   String get appFolder;
 
   /// No description provided for @appFolderSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Photos stored in app folder'**
+  /// **'Photos in the app\'s own folder, deleted when the app is uninstalled'**
   String get appFolderSubtitle;
 
   /// No description provided for @appFolderWarning.
@@ -251,25 +371,25 @@ abstract class AppLocalizations {
   /// No description provided for @devicePhotos.
   ///
   /// In en, this message translates to:
-  /// **'Device Photos'**
+  /// **'Device photos'**
   String get devicePhotos;
 
   /// No description provided for @devicePhotosSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Show photos from your device'**
+  /// **'Photos and albums from Android\'s photo library'**
   String get devicePhotosSubtitle;
 
   /// No description provided for @localFolder.
   ///
   /// In en, this message translates to:
-  /// **'Local Folder'**
+  /// **'Local folder'**
   String get localFolder;
 
   /// No description provided for @localFolderSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Use photos from a local folder'**
+  /// **'Photos from a folder you choose, for example DCIM with Syncthing'**
   String get localFolderSubtitle;
 
   /// No description provided for @nextcloud.
@@ -281,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @nextcloudSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sync from Nextcloud public share link'**
+  /// **'Load photos from a Nextcloud link or WebDAV server'**
   String get nextcloudSubtitle;
 
   /// No description provided for @loading.
@@ -296,11 +416,11 @@ abstract class AppLocalizations {
   /// **'Loading albums...'**
   String get loadingAlbums;
 
-  /// No description provided for @tapToLoadAlbums.
+  /// No description provided for @oneAlbum.
   ///
   /// In en, this message translates to:
-  /// **'Tap to load device photo albums'**
-  String get tapToLoadAlbums;
+  /// **'One album'**
+  String get oneAlbum;
 
   /// No description provided for @load.
   ///
@@ -311,20 +431,14 @@ abstract class AppLocalizations {
   /// No description provided for @photoAlbum.
   ///
   /// In en, this message translates to:
-  /// **'Photo Album'**
+  /// **'Photo album'**
   String get photoAlbum;
 
   /// No description provided for @allPhotos.
   ///
   /// In en, this message translates to:
-  /// **'All Photos'**
+  /// **'All photos'**
   String get allPhotos;
-
-  /// No description provided for @refreshAlbums.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh albums'**
-  String get refreshAlbums;
 
   /// No description provided for @change.
   ///
@@ -512,12 +626,6 @@ abstract class AppLocalizations {
   /// **'Auto-Sync Interval'**
   String get autoSyncInterval;
 
-  /// No description provided for @disabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Disabled'**
-  String get disabled;
-
   /// No description provided for @deleteOrphanedFiles.
   ///
   /// In en, this message translates to:
@@ -653,85 +761,67 @@ abstract class AppLocalizations {
   /// No description provided for @sectionDisplaySchedule.
   ///
   /// In en, this message translates to:
-  /// **'Display Schedule'**
+  /// **'Night'**
   String get sectionDisplaySchedule;
 
   /// No description provided for @dayNightSchedule.
   ///
   /// In en, this message translates to:
-  /// **'Day/Night Schedule'**
+  /// **'Turn off at night'**
   String get dayNightSchedule;
 
   /// No description provided for @dayNightScheduleSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Turn off display at night'**
+  /// **'The screen goes dark at fixed times'**
   String get dayNightScheduleSubtitle;
 
   /// No description provided for @dayStartsAt.
   ///
   /// In en, this message translates to:
-  /// **'Day starts at'**
+  /// **'Turn on at'**
   String get dayStartsAt;
 
   /// No description provided for @nightStartsAt.
   ///
   /// In en, this message translates to:
-  /// **'Night starts at'**
+  /// **'Turn off at'**
   String get nightStartsAt;
 
   /// No description provided for @differentNightTimeOnFridaysAndSaturdays.
   ///
   /// In en, this message translates to:
-  /// **'Different night time on Fridays and Saturdays'**
+  /// **'Other time on Friday and Saturday'**
   String get differentNightTimeOnFridaysAndSaturdays;
 
   /// No description provided for @differentNightTimeFridaysAndSaturdays.
   ///
   /// In en, this message translates to:
-  /// **'Night starts on Fridays and Saturdays at'**
+  /// **'Turn off on Friday and Saturday at'**
   String get differentNightTimeFridaysAndSaturdays;
 
   /// No description provided for @nativeScreenOff.
   ///
   /// In en, this message translates to:
-  /// **'Native Screen Off'**
+  /// **'Turn the screen off completely'**
   String get nativeScreenOff;
-
-  /// No description provided for @nativeScreenOffEnabledSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Use Device Admin to completely turn off screen'**
-  String get nativeScreenOffEnabledSubtitle;
-
-  /// No description provided for @nativeScreenOffDisabledSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Requires Device Admin permission'**
-  String get nativeScreenOffDisabledSubtitle;
 
   /// No description provided for @deviceAdminExplanation.
   ///
   /// In en, this message translates to:
-  /// **'Device Admin permission is required to fully turn off the screen. Without it, the display will only be dimmed.'**
+  /// **'Without the device admin permission it only turns black'**
   String get deviceAdminExplanation;
 
   /// No description provided for @grantDeviceAdmin.
   ///
   /// In en, this message translates to:
-  /// **'Grant Device Admin'**
+  /// **'Allow'**
   String get grantDeviceAdmin;
-
-  /// No description provided for @deviceAdminEnabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Device Admin enabled - screen will turn off completely'**
-  String get deviceAdminEnabled;
 
   /// No description provided for @screenLockWarning.
   ///
   /// In en, this message translates to:
-  /// **'Important: Screen lock (PIN/Pattern/Password) must be disabled for automatic wake-up to work. Go to Settings → Security → Screen lock → None.'**
+  /// **'Only wakes up again if no screen lock (PIN, pattern, password) is set in Android'**
   String get screenLockWarning;
 
   /// No description provided for @deviceAdminActive.
@@ -749,37 +839,31 @@ abstract class AppLocalizations {
   /// No description provided for @openDeviceAdminSettings.
   ///
   /// In en, this message translates to:
-  /// **'Open Device Admin Settings'**
+  /// **'Open settings'**
   String get openDeviceAdminSettings;
-
-  /// No description provided for @sectionAndroid.
-  ///
-  /// In en, this message translates to:
-  /// **'Android'**
-  String get sectionAndroid;
 
   /// No description provided for @startOnBoot.
   ///
   /// In en, this message translates to:
-  /// **'Start on Boot'**
+  /// **'Start when switched on'**
   String get startOnBoot;
 
   /// No description provided for @startOnBootSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Automatically start app when device boots'**
+  /// **'Opens the slideshow as soon as the frame has started'**
   String get startOnBootSubtitle;
 
   /// No description provided for @keepAppRunning.
   ///
   /// In en, this message translates to:
-  /// **'Keep App Running'**
+  /// **'Keep app running'**
   String get keepAppRunning;
 
   /// No description provided for @keepAppRunningSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Prevent app from being stopped on low memory'**
+  /// **'Keeps Android from closing the app when memory is low'**
   String get keepAppRunningSubtitle;
 
   /// No description provided for @notificationPermissionRequired.
@@ -953,13 +1037,13 @@ abstract class AppLocalizations {
   /// No description provided for @screenOrientation.
   ///
   /// In en, this message translates to:
-  /// **'Screen Orientation'**
+  /// **'Screen orientation'**
   String get screenOrientation;
 
   /// No description provided for @screenOrientationAuto.
   ///
   /// In en, this message translates to:
-  /// **'Automatic (Sensor)'**
+  /// **'Automatic'**
   String get screenOrientationAuto;
 
   /// No description provided for @screenOrientationPortraitUp.
@@ -971,19 +1055,19 @@ abstract class AppLocalizations {
   /// No description provided for @screenOrientationPortraitDown.
   ///
   /// In en, this message translates to:
-  /// **'Portrait (upside down)'**
+  /// **'Portrait turned'**
   String get screenOrientationPortraitDown;
 
   /// No description provided for @screenOrientationLandscapeLeft.
   ///
   /// In en, this message translates to:
-  /// **'Landscape (left)'**
+  /// **'Landscape'**
   String get screenOrientationLandscapeLeft;
 
   /// No description provided for @screenOrientationLandscapeRight.
   ///
   /// In en, this message translates to:
-  /// **'Landscape (right)'**
+  /// **'Landscape turned'**
   String get screenOrientationLandscapeRight;
 }
 
