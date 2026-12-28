@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/photo_fit.dart';
 import 'photo_slide.dart';
 
 /// Touch layer of the slideshow, including zoom.
 ///
 /// Not zoomed: tap left/right edge or swipe to navigate, tap the center to
-/// open the settings, pinch anywhere or double tap the center to zoom in.
+/// open the settings, pinch anywhere or double tap the center to zoom in,
+/// long press anywhere for the actions of the photo.
 ///
 /// Zoomed: drag to move around, pinch to change the zoom, tap to zoom out.
 /// After [idleTimeout] without a touch the photo zooms out by itself, so an
@@ -23,8 +25,10 @@ class PhotoZoomLayer extends StatefulWidget {
     required this.onNext,
     required this.onPrevious,
     required this.onOpenSettings,
+    required this.onLongPress,
     required this.onZoomStart,
     required this.onZoomEnd,
+    this.fit = PhotoFit.whole,
     this.idleTimeout = const Duration(minutes: 1),
   });
 
@@ -33,9 +37,14 @@ class PhotoZoomLayer extends StatefulWidget {
   /// Screen size in physical pixels, as used for the slides.
   final Size screenSize;
 
+  /// How the slide shows [photo]. The cropped parts of a photo that fills the
+  /// screen can be reached by zooming in and dragging.
+  final PhotoFit fit;
+
   final VoidCallback onNext;
   final VoidCallback onPrevious;
   final VoidCallback onOpenSettings;
+  final VoidCallback onLongPress;
 
   /// Called when the photo leaves its normal size.
   final VoidCallback onZoomStart;
@@ -93,8 +102,13 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
   ImageStream? _imageStream;
   late final ImageStreamListener _imageListener = ImageStreamListener(
     (info, _) {
-      _aspectRatio = info.image.width / info.image.height;
+      final aspectRatio = info.image.width / info.image.height;
       info.dispose();
+      if (_aspectRatio == aspectRatio) return;
+      // Called right away if the photo is in memory, which is before the
+      // zoomed photo is built. Otherwise it has to be laid out again.
+      _aspectRatio = aspectRatio;
+      if (_isZoomed && _imageStream != null) setState(() {});
     },
     onError: (_, _) {}, // Falls back to the full screen
   );
@@ -180,18 +194,22 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
     });
   }
 
+  /// Size of the whole photo at its normal scale, including the parts outside
+  /// the screen if it fills the screen.
+  Size get _photoSize {
+    final aspectRatio = _aspectRatio;
+    if (aspectRatio == null || _viewport.isEmpty) return _viewport;
+    final isWiderThanScreen = aspectRatio > _viewport.aspectRatio;
+    final fitsWidth = isWiderThanScreen == (widget.fit == PhotoFit.whole);
+    return fitsWidth
+        ? Size(_viewport.width, _viewport.width / aspectRatio)
+        : Size(_viewport.height * aspectRatio, _viewport.height);
+  }
+
   /// Keeps the photo on screen: no empty border where it is larger than the
   /// screen, centered where it is smaller.
   Offset _clampOffset(Offset offset, double scale) {
-    var photoSize = _viewport;
-    final aspectRatio = _aspectRatio;
-    if (aspectRatio != null) {
-      photoSize = applyBoxFit(
-        BoxFit.contain,
-        Size(aspectRatio, 1.0),
-        _viewport,
-      ).destination;
-    }
+    final photoSize = _photoSize;
     final maxX = math.max(0.0, (photoSize.width * scale - _viewport.width) / 2);
     final maxY =
         math.max(0.0, (photoSize.height * scale - _viewport.height) / 2);
@@ -245,11 +263,13 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
     }
     _pointerCount++;
     if (_pointerCount > 1) _multiTouch = true;
+    if (_pointerCount == 2) setState(() {}); // Turns off the long press
     _idleTimer?.cancel();
   }
 
   void _onPointerUp(PointerEvent event) {
     _pointerCount = math.max(0, _pointerCount - 1);
+    if (_pointerCount == 1) setState(() {});
     if (_pointerCount == 0 && _isZoomed) _restartIdleTimer();
   }
 
@@ -369,6 +389,9 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _onTap(onTap),
+        // Off with two fingers down, or holding them still before a pinch
+        // would count as a long press
+        onLongPress: _isZoomed || _pointerCount > 1 ? null : widget.onLongPress,
         onDoubleTapDown: doubleTap
             ? (details) {
                 final box = context.findRenderObject()! as RenderBox;
@@ -382,6 +405,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
 
   Widget _buildZoomedPhoto() {
     final detailImage = _detailImage;
+    final photoSize = _photoSize;
     return ClipRect(
       child: ColoredBox(
         color: Colors.black,
@@ -390,27 +414,33 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
           transform: Matrix4.identity()
             ..translateByDouble(_offset.dx, _offset.dy, 0, 1)
             ..scaleByDouble(_scale, _scale, 1, 1),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image(
-                image: PhotoSlide.createOptimizedProvider(
-                  widget.photo.file,
-                  widget.screenSize,
-                ),
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
-                gaplessPlayback: true,
-              ),
-              // Appears on top as soon as it is decoded
-              if (detailImage != null)
+          child: OverflowBox(
+            minWidth: photoSize.width,
+            maxWidth: photoSize.width,
+            minHeight: photoSize.height,
+            maxHeight: photoSize.height,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
                 Image(
-                  image: detailImage,
+                  image: PhotoSlide.createOptimizedProvider(
+                    widget.photo.file,
+                    widget.screenSize,
+                  ),
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.medium,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  gaplessPlayback: true,
                 ),
-            ],
+                // Appears on top as soon as it is decoded
+                if (detailImage != null)
+                  Image(
+                    image: detailImage,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../models/photo_fit.dart';
 
 abstract class ConfigProvider extends ChangeNotifier {
   Future<void> load();
@@ -19,6 +20,13 @@ abstract class ConfigProvider extends ChangeNotifier {
 
   bool get blurBorders; // Blur borders outside image
   set blurBorders(bool value);
+
+  bool get fillLandscapePhotos; // Landscape photos fill the screen (cropped)
+  set fillLandscapePhotos(bool value);
+
+  /// The choice made for a single photo, or null if it follows the setting.
+  PhotoFit? getPhotoFit(String path);
+  void setPhotoFit(String path, PhotoFit? value);
   
   // Sync settings
   int get syncIntervalMinutes; // 0 = disabled, otherwise interval in minutes

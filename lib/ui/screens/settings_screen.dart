@@ -77,6 +77,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   late int _slideDurationSeconds;
   late double _transitionDurationSeconds;
   late bool _blurBorders;
+  late bool _fillLandscapePhotos;
   late bool _showNewPhotosFirst;
   late int _newPhotoDurationSeconds;
   late String _syncType;
@@ -162,6 +163,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _slideDurationSeconds = config.slideDurationSeconds;
     _transitionDurationSeconds = (config.transitionDurationMs / 1000.0).clamp(0.5, 5.0);
     _blurBorders = config.blurBorders;
+    _fillLandscapePhotos = config.fillLandscapePhotos;
     _showNewPhotosFirst = config.showNewPhotosFirst;
     _newPhotoDurationSeconds = config.newPhotoDurationSeconds;
     // Without a sync source: local_folder if a folder is set, otherwise
@@ -345,6 +347,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     config.slideDurationSeconds = _slideDurationSeconds;
     config.transitionDurationMs = (_transitionDurationSeconds * 1000).round();
     config.blurBorders = _blurBorders;
+    config.fillLandscapePhotos = _fillLandscapePhotos;
     config.showNewPhotosFirst = _showNewPhotosFirst;
     config.newPhotoDurationSeconds = _newPhotoDurationSeconds;
     config.syncIntervalMinutes = _syncIntervalMinutes;
@@ -751,6 +754,12 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
                 ],
               ),
             ),
+          SettingsSwitchRow(
+            title: l10n.fillLandscapePhotos,
+            subtitle: l10n.fillLandscapePhotosSubtitle,
+            value: _fillLandscapePhotos,
+            onChanged: (value) => _change(() => _fillLandscapePhotos = value),
+          ),
           SettingsSwitchRow(
             title: l10n.blurBorders,
             subtitle: l10n.blurBordersSubtitle,

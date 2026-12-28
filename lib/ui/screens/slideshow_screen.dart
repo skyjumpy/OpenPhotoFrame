@@ -16,11 +16,14 @@ import '../../infrastructure/services/native_screen_control_service.dart';
 import '../../infrastructure/services/geocoding_service.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/photo_fit.dart';
 import '../../domain/models/slide_duration.dart';
+import '../widgets/photo_actions_menu.dart';
 import '../widgets/photo_slide.dart';
 import '../widgets/photo_zoom_layer.dart';
 import '../widgets/clock_overlay.dart';
 import '../widgets/photo_info_overlay.dart';
+import '../widgets/settings_controls.dart';
 import '../../infrastructure/services/json_config_service.dart';
 import 'settings_screen.dart';
 
@@ -67,6 +70,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   
   // True while the user looks at a zoomed photo (no auto-advance)
   bool _isZoomed = false;
+
+  // True while the menu for the current photo is open (no auto-advance)
+  bool _isMenuOpen = false;
 
   // Custom Stack for Transitions
   final List<_SlideItem> _slides = [];
@@ -377,6 +383,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       if (mounted) {
         final photoService = context.read<PhotoService>();
         
+        // The photo must not change under the menu. Checked when it closes.
+        if (_isMenuOpen) return;
+        
         if (_showNewPhotosIfWaiting()) return;
         
         // Only react if the current photo is no longer in the list
@@ -386,18 +395,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           return;
         }
         
-        // Current photo is gone (or we have none) - try to get a new one
-        final next = photoService.nextPhoto();
-        if (next != null) {
-          _transitionTo(next);
-          _startTimer();
-        } else if (_currentPhoto != null) {
-          // No photos available anymore - show empty state
-          setState(() {
-            _currentPhoto = null;
-            _isLoading = false;
-          });
-        }
+        _replaceMissingPhoto();
       }
     });
 
@@ -417,9 +415,31 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     }
   }
 
+  /// The current photo is gone (or we have none) - try to get a new one
+  void _replaceMissingPhoto() {
+    final next = context.read<PhotoService>().nextPhoto();
+    if (next != null) {
+      _transitionTo(next);
+      if (!_isPaused) _startTimer();
+    } else if (_currentPhoto != null) {
+      // No photos available anymore - show empty state
+      _stopTimer();
+      _transitionId++; // Drop a photo change that is still loading
+      setState(() {
+        for (final slide in _slides) {
+          slide.controller.dispose();
+        }
+        _slides.clear();
+        _currentPhoto = null;
+        _isLoading = false;
+      });
+    }
+  }
+
   void _startTimer() {
     _timer?.cancel();
-    if (_isZoomed) return; // Restarted by _onZoomEnd
+    // Restarted by _onZoomEnd or _openPhotoMenu
+    if (_isZoomed || _isMenuOpen) return;
     final config = context.read<ConfigProvider>();
     final isNewPhoto = context.read<PhotoService>().isShowingNewPhoto;
     final slideDuration = Duration(
@@ -502,6 +522,80 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     if (!_isPaused) _startTimer();
   }
 
+  /// Opens the menu with everything that can be done with the current photo.
+  Future<void> _openPhotoMenu() async {
+    final photo = _currentPhoto;
+    if (photo == null || _isMenuOpen || _isDisplayOff) return;
+    final actions = _photoActions(photo);
+    if (actions.isEmpty) return;
+
+    _isMenuOpen = true;
+    _stopTimer();
+    _transitionId++; // Drop a photo change that is still loading
+    try {
+      await showPhotoActionsMenu(context, actions);
+    } finally {
+      _isMenuOpen = false;
+    }
+    if (!mounted) return;
+
+    // Deleted in the menu, or by a sync in the meantime
+    if (!context.read<PhotoService>().containsPhoto(photo)) {
+      _replaceMissingPhoto();
+    } else if (!_isPaused) {
+      _startTimer();
+      _showNewPhotosIfWaiting();
+    }
+  }
+
+  List<PhotoAction> _photoActions(PhotoEntry photo) {
+    final l10n = AppLocalizations.of(context)!;
+    final slide = _slides.last;
+    final isFilled =
+        _fitOf(slide, context.read<ConfigProvider>()) == PhotoFit.fill;
+    return [
+      if (canChoosePhotoFit(
+        aspectRatio: slide.aspectRatio,
+        screenSize: _screenSize!,
+      ))
+        PhotoAction(
+          icon: isFilled ? Icons.fullscreen_exit : Icons.fullscreen,
+          label: isFilled ? l10n.showWholePhoto : l10n.fillScreen,
+          onSelected: () => _togglePhotoFit(slide),
+        ),
+      if (context.read<PhotoService>().canDeletePhotos)
+        PhotoAction(
+          icon: Icons.delete_outline,
+          label: l10n.deletePhoto,
+          onSelected: () => _deletePhoto(photo),
+        ),
+    ];
+  }
+
+  Future<void> _deletePhoto(PhotoEntry photo) async {
+    if (!mounted) return;
+    final service = context.read<PhotoService>();
+    final confirmed = await confirmPhotoDeletion(
+      context,
+      photo,
+      screenSize: _screenSize!,
+    );
+    if (!confirmed) return;
+
+    final deleted = await service.deletePhoto(photo);
+    if (deleted || !mounted) return;
+    final scale = SettingsScale.factorFor(MediaQuery.sizeOf(context));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context)!.deletePhotoFailed,
+          style: TextStyle(fontSize: 26 * scale),
+        ),
+        duration: const Duration(seconds: 10),
+      ),
+    );
+  }
+
   void _openSettings() {
     _stopTimer(); // Stop auto-advance while in settings
     
@@ -534,10 +628,13 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     // Preload the image before starting the transition
     // Use ResizeImage for faster decoding on slower devices
     final imageProvider = PhotoSlide.createOptimizedProvider(photo.file, _screenSize!);
+    double? aspectRatio;
     try {
-      await _preloadImage(imageProvider);
+      aspectRatio = await _preloadImage(imageProvider);
     } catch (e) {
       print('Failed to preload image: $e');
+      // Deleted since the last scan - keep showing the current one
+      if (!photo.file.existsSync()) return;
       // Continue anyway - the image might still load
     }
 
@@ -570,6 +667,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
     final newItem = _SlideItem(
       photo: photo,
+      aspectRatio: aspectRatio,
       controller: controller,
       slideDirection: slideDirection,
     );
@@ -653,14 +751,45 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _log.info(buffer.toString());
   }
 
-  /// Preloads an image and waits for it to be fully decoded
-  Future<void> _preloadImage(ImageProvider provider) {
-    final completer = Completer<void>();
+  PhotoFit _automaticFitOf(_SlideItem slide, ConfigProvider config) =>
+      automaticPhotoFit(
+        aspectRatio: slide.aspectRatio,
+        screenSize: _screenSize!,
+        fillLandscape: config.fillLandscapePhotos,
+      );
+
+  /// How a slide is shown: as chosen for this photo, or else as set for all
+  PhotoFit _fitOf(_SlideItem slide, ConfigProvider config) =>
+      config.getPhotoFit(slide.photo.file.path) ??
+      _automaticFitOf(slide, config);
+
+  /// Switches one photo between filling the screen and being shown whole
+  Future<void> _togglePhotoFit(_SlideItem slide) async {
+    if (!mounted) return;
+    final config = context.read<ConfigProvider>();
+    final fit = _fitOf(slide, config) == PhotoFit.fill
+        ? PhotoFit.whole
+        : PhotoFit.fill;
+    setState(() {
+      // Without a choice of its own the photo follows the setting again
+      config.setPhotoFit(
+        slide.photo.file.path,
+        fit == _automaticFitOf(slide, config) ? null : fit,
+      );
+    });
+    await config.save();
+  }
+
+  /// Preloads an image, waits for it to be fully decoded and returns its
+  /// aspect ratio (as displayed, with the EXIF rotation applied)
+  Future<double> _preloadImage(ImageProvider provider) {
+    final completer = Completer<double>();
     final stream = provider.resolve(ImageConfiguration.empty);
     late ImageStreamListener listener;
     listener = ImageStreamListener(
       (info, _) {
-        completer.complete();
+        completer.complete(info.image.width / info.image.height);
+        info.dispose();
         stream.removeListener(listener);
       },
       onError: (error, stackTrace) {
@@ -763,6 +892,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               photo: slide.photo,
               screenSize: _screenSize!,
               blurBorders: config.blurBorders,
+              fit: _fitOf(slide, config),
             );
             
             // Use slide animation for manual navigation, fade for auto-advance
@@ -817,9 +947,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             child: PhotoZoomLayer(
               photo: _slides.last.photo,
               screenSize: _screenSize!,
+              fit: _fitOf(_slides.last, config),
               onNext: () => _manualNavigation(true),
               onPrevious: () => _manualNavigation(false),
               onOpenSettings: _openSettings,
+              onLongPress: _openPhotoMenu,
               onZoomStart: _onZoomStart,
               onZoomEnd: _onZoomEnd,
             ),
@@ -865,10 +997,16 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
 class _SlideItem {
   final PhotoEntry photo;
+  final double? aspectRatio; // Width / height, null if the photo is unreadable
   final AnimationController controller;
   final SlideDirection? slideDirection; // null = fade, left/right = slide
 
-  _SlideItem({required this.photo, required this.controller, this.slideDirection});
+  _SlideItem({
+    required this.photo,
+    required this.aspectRatio,
+    required this.controller,
+    this.slideDirection,
+  });
 }
 
 /// Direction for slide animation

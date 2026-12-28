@@ -126,6 +126,7 @@ Available settings:
 |---------|-------------|
 | Time per photo | How long each photo is shown (5 sec - 15 min) |
 | Transition time | Crossfade animation speed (0.5-5 sec) |
+| Fill the screen with landscape photos | Crops landscape photos evenly around the center. Square and portrait photos are always shown whole. Can be changed for a single photo by holding a finger on it |
 | Photo source | Photos on the device, the app folder, or Nextcloud/WebDAV |
 | Sync Interval | Auto-sync frequency (disabled, or 5-60 min) |
 | Delete Orphaned Files | Remove local photos deleted from server |

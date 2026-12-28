@@ -260,6 +260,30 @@ abstract class AppLocalizations {
   /// **'Show each new photo for'**
   String get newPhotoDuration;
 
+  /// No description provided for @fillLandscapePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the screen with landscape photos'**
+  String get fillLandscapePhotos;
+
+  /// No description provided for @fillLandscapePhotosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only'**
+  String get fillLandscapePhotosSubtitle;
+
+  /// No description provided for @fillScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the screen'**
+  String get fillScreen;
+
+  /// No description provided for @showWholePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the whole photo'**
+  String get showWholePhoto;
+
   /// No description provided for @blurBorders.
   ///
   /// In en, this message translates to:
@@ -1069,6 +1093,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Landscape turned'**
   String get screenOrientationLandscapeRight;
+
+  /// No description provided for @deletePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete photo'**
+  String get deletePhoto;
+
+  /// No description provided for @deletePhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this photo?'**
+  String get deletePhotoTitle;
+
+  /// No description provided for @deletePhotoText.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from this frame for good. If the folder is synchronized, for example with Syncthing, it also disappears from the other devices.'**
+  String get deletePhotoText;
+
+  /// No description provided for @deletePhotoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deletePhotoConfirm;
+
+  /// No description provided for @deletePhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo could not be deleted. The app may not be allowed to change files in this folder.'**
+  String get deletePhotoFailed;
 }
 
 class _AppLocalizationsDelegate

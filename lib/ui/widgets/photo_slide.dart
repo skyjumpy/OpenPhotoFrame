@@ -2,13 +2,21 @@ import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/photo_fit.dart';
 
 class PhotoSlide extends StatelessWidget {
   final PhotoEntry photo;
   final Size screenSize;
   final bool blurBorders;
+  final PhotoFit fit;
 
-  const PhotoSlide({super.key, required this.photo, required this.screenSize, required this.blurBorders});
+  const PhotoSlide({
+    super.key,
+    required this.photo,
+    required this.screenSize,
+    required this.blurBorders,
+    this.fit = PhotoFit.whole,
+  });
 
   /// Creates a ResizeImage provider optimized for the screen size.
   /// This significantly speeds up decoding on slower devices.
@@ -32,7 +40,8 @@ class PhotoSlide extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (blurBorders) ...[
+        // No borders to blur if the photo fills the screen
+        if (blurBorders && fit == PhotoFit.whole) ...[
           Image(
             image: imageProvider,
             fit: BoxFit.cover,
@@ -50,14 +59,13 @@ class PhotoSlide extends StatelessWidget {
           ),
         // 2. Main Image
         // Positioned.fill gives the Image tight (full-screen) constraints so
-        // BoxFit.contain scales the photo up as well as down. A plain Center
-        // would leave the Image at its intrinsic size, so smaller-than-screen
-        // photos would not be scaled up. The image stays centered via the
-        // default alignment.
+        // BoxFit scales the photo up as well as down. A plain Center would leave the
+        // Image at its intrinsic size, so smaller-than-screen photos would not
+        // be scaled up. The image stays centered via the default alignment.
         Positioned.fill(
           child: Image(
             image: imageProvider,
-            fit: BoxFit.contain,
+            fit: fit == PhotoFit.fill ? BoxFit.cover : BoxFit.contain,
             filterQuality: FilterQuality.medium,
             gaplessPlayback: true,
           ),

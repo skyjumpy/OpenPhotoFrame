@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/models/photo_entry.dart';
+import 'package:open_photo_frame/domain/models/photo_fit.dart';
 import 'package:open_photo_frame/ui/widgets/photo_slide.dart';
 import 'package:open_photo_frame/ui/widgets/photo_zoom_layer.dart';
 
@@ -31,14 +32,16 @@ void main() {
     return PhotoEntry(file: file, date: DateTime(2026), sizeBytes: 1);
   }
 
-  Widget buildLayer(PhotoEntry photo) {
+  Widget buildLayer(PhotoEntry photo, {PhotoFit fit = PhotoFit.whole}) {
     return MaterialApp(
       home: PhotoZoomLayer(
         photo: photo,
         screenSize: _screen,
+        fit: fit,
         onNext: () => events.add('next'),
         onPrevious: () => events.add('previous'),
         onOpenSettings: () => events.add('settings'),
+        onLongPress: () => events.add('longPress'),
         onZoomStart: () => events.add('zoomStart'),
         onZoomEnd: () => events.add('zoomEnd'),
       ),
@@ -219,6 +222,70 @@ void main() {
       await tester.pumpAndSettle();
       expect(events, ['zoomStart', 'zoomEnd']);
       expect(zoom(tester), isNull);
+    });
+  });
+
+  testWidgets('the cropped parts of a photo that fills the screen can be '
+      'reached', (tester) async {
+    await pumpLayer(tester);
+    final wide = (await tester.runAsync(() => createPhoto('c', 1600, 600)))!;
+    await tester.pumpWidget(buildLayer(wide, fit: PhotoFit.fill));
+    await tester.runAsync(() => precacheImage(
+          PhotoSlide.createOptimizedProvider(wide.file, _screen),
+          tester.element(find.byType(PhotoZoomLayer)),
+        ));
+    await doubleTap(tester, _center);
+    // The whole photo is there, twice as wide as the screen
+    final photo = find.descendant(
+      of: find.byType(PhotoZoomLayer),
+      matching: find.byType(Image),
+    ).first;
+    expect(tester.getSize(photo).width, closeTo(1600, 3));
+    expect(tester.getSize(photo).height, 600);
+
+    for (var i = 0; i < 6; i++) {
+      await tester.flingFrom(_center, const Offset(390, 290), 2000);
+    }
+    await tester.pumpAndSettle();
+    expect(offset(tester).dx, closeTo((1600 * 2.5 - 800) / 2, 5));
+    expect(offset(tester).dy, 450);
+    expect(tester.getTopLeft(photo).dx, closeTo(0, 5));
+  });
+
+  group('long press', () {
+    testWidgets('works anywhere and is not also a tap', (tester) async {
+      await pumpLayer(tester);
+      for (final x in [50.0, 400.0, 750.0]) {
+        await tester.longPressAt(Offset(x, 300));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      expect(events, ['longPress', 'longPress', 'longPress']);
+    });
+
+    testWidgets('does nothing while zoomed', (tester) async {
+      await pumpLayer(tester);
+      await doubleTap(tester, _center);
+      await tester.longPressAt(_center);
+      expect(events, isNot(contains('longPress')));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('two resting fingers can still pinch', (tester) async {
+      await pumpLayer(tester);
+      final left = await tester.startGesture(const Offset(350, 300));
+      await tester.pump(const Duration(milliseconds: 100));
+      final right = await tester.startGesture(const Offset(450, 300));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 5; i++) {
+        await left.moveBy(const Offset(-20, 0));
+        await right.moveBy(const Offset(20, 0));
+        await tester.pump();
+      }
+      expect(events, ['zoomStart']);
+      await left.up();
+      await right.up();
+      await tester.pumpWidget(const SizedBox());
     });
   });
 

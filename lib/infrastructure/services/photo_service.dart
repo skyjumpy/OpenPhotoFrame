@@ -100,6 +100,7 @@ class PhotoService extends ChangeNotifier {
     // 1. Initialize Repository (Load local photos)
     _repositorySubscription = _repository.onPhotosChanged.listen((_) {
       _detectNewPhotos();
+      _removeMissingFromHistory();
       _photosChangedController.add(null);
     });
     await _repository.initialize();
@@ -366,6 +367,17 @@ class PhotoService extends ChangeNotifier {
     _historyIndex = _history.length - 1;
   }
 
+  /// Forgets pictures that no longer exist, so that going back and forth does
+  /// not lead to an empty screen.
+  void _removeMissingFromHistory() {
+    final paths = _repository.photos.map((p) => p.file.path).toSet();
+    for (var i = _history.length - 1; i >= 0; i--) {
+      if (paths.contains(_history[i].file.path)) continue;
+      _history.removeAt(i);
+      if (i <= _historyIndex) _historyIndex--;
+    }
+  }
+
   PhotoEntry? nextPhoto() {
     // 1. If we are in the past, move forward in history
     if (_historyIndex < _history.length - 1) {
@@ -391,14 +403,23 @@ class PhotoService extends ChangeNotifier {
 
   PhotoEntry? previousPhoto() {
     _isShowingNewPhoto = false;
+    if (_historyIndex < 0) return null;
     if (_historyIndex > 0) {
       _historyIndex--;
       return _history[_historyIndex];
     }
     // If we are at the start, stay there
-    return _history.isNotEmpty ? _history[_historyIndex] : null;
+    return _history[_historyIndex];
   }
   
+  /// False if the pictures are downloaded from a server: the next sync would
+  /// bring a deleted picture back.
+  bool get canDeletePhotos =>
+      _configProvider.activeSourceType != 'nextcloud_link';
+
+  /// Deletes the picture from the device. Returns false if that failed.
+  Future<bool> deletePhoto(PhotoEntry photo) => _repository.deletePhoto(photo);
+
   /// Check if a photo is still in the current photo list
   bool containsPhoto(PhotoEntry photo) {
     return _repository.photos.any((p) => p.file.path == photo.file.path);

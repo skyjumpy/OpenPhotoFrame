@@ -97,6 +97,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newPhotoDuration => 'Show each new photo for';
 
   @override
+  String get fillLandscapePhotos => 'Fill the screen with landscape photos';
+
+  @override
+  String get fillLandscapePhotosSubtitle =>
+      'Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only';
+
+  @override
+  String get fillScreen => 'Fill the screen';
+
+  @override
+  String get showWholePhoto => 'Show the whole photo';
+
+  @override
   String get blurBorders => 'Blur borders';
 
   @override
@@ -565,4 +578,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenOrientationLandscapeRight => 'Landscape turned';
+
+  @override
+  String get deletePhoto => 'Delete photo';
+
+  @override
+  String get deletePhotoTitle => 'Delete this photo?';
+
+  @override
+  String get deletePhotoText =>
+      'It is removed from this frame for good. If the folder is synchronized, for example with Syncthing, it also disappears from the other devices.';
+
+  @override
+  String get deletePhotoConfirm => 'Delete';
+
+  @override
+  String get deletePhotoFailed =>
+      'The photo could not be deleted. The app may not be allowed to change files in this folder.';
 }

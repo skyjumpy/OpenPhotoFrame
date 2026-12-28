@@ -139,6 +139,19 @@ class FileSystemPhotoRepository implements PhotoRepository {
     }
   }
 
+  @override
+  Future<bool> deletePhoto(PhotoEntry photo) async {
+    try {
+      if (await photo.file.exists()) await photo.file.delete();
+    } on FileSystemException catch (e) {
+      _log.warning("Could not delete ${photo.file.path}", e);
+      return false;
+    }
+    _photos = _photos.where((p) => p.file.path != photo.file.path).toList();
+    _photosController.add(null);
+    return true;
+  }
+
   bool _isImage(String path) {
     final lower = path.toLowerCase();
     return lower.endsWith('.jpg') || 

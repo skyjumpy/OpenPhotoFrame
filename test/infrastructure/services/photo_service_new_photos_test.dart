@@ -31,6 +31,13 @@ class FakeRepository implements PhotoRepository {
   Future<void> reinitialize() async => _controller.add(null);
 
   @override
+  Future<bool> deletePhoto(PhotoEntry photo) async {
+    photo.file.deleteSync();
+    update(photos.where((p) => p != photo).toList());
+    return true;
+  }
+
+  @override
   void dispose() => _controller.close();
 }
 
@@ -182,5 +189,36 @@ void main() {
     expect(service.previousPhoto(), old);
     expect(service.isShowingNewPhoto, isFalse);
     expect(service.nextPhoto(), a);
+  });
+
+  test('a deleted picture disappears from the history', () async {
+    final a = photo('a.jpg');
+    final b = photo('b.jpg');
+    service.nextPhoto(); // old
+    repository.update([old, a, b]);
+    expect(service.nextPhoto(), a);
+    expect(service.nextPhoto(), b);
+    expect(service.previousPhoto(), a);
+
+    expect(await service.deletePhoto(a), isTrue);
+
+    expect(service.containsPhoto(a), isFalse);
+    expect(service.nextPhoto(), b);
+    expect(service.previousPhoto(), old);
+  });
+
+  test('going back after deleting the only picture shown is safe', () async {
+    final a = photo('a.jpg');
+    service.nextPhoto();
+    repository.update([old, a]);
+    await service.deletePhoto(old);
+    expect(service.previousPhoto(), isNull);
+    expect(service.nextPhoto(), a);
+  });
+
+  test('pictures from a server cannot be deleted', () {
+    expect(service.canDeletePhotos, isTrue);
+    config.activeSourceType = 'nextcloud_link';
+    expect(service.canDeletePhotos, isFalse);
   });
 }
