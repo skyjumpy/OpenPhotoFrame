@@ -476,7 +476,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get autoUpdateSubtitle =>
-      'Auf GitHub nach neuen Versionen suchen und installieren';
+      'Regelmäßig auf GitHub nach neuen Versionen suchen und sie anbieten';
 
   @override
   String get autoUpdateFdroidNote =>
@@ -488,10 +488,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get autoUpdateSilentSubtitle =>
       'Device Owner erkannt: Updates können lautlos im Hintergrund installiert werden.';
-
-  @override
-  String get autoUpdatePromptNote =>
-      'Wenn ein Update verfügbar ist, wirst du vor der Installation gefragt.';
 
   @override
   String get autoUpdateCheckNow => 'Jetzt prüfen';
@@ -515,6 +511,88 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get updateDownloadInstall => 'Herunterladen & installieren';
+
+  @override
+  String versionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get testVersions => 'Testversionen';
+
+  @override
+  String get testVersionsSubtitle =>
+      'Änderungen ausprobieren, die noch nicht Teil der App sind';
+
+  @override
+  String get testVersionsNone => 'Zurzeit gibt es keine neueren Testversionen.';
+
+  @override
+  String get testVersionsExplanation =>
+      'Diese Versionen können noch Fehler enthalten. Die nächste normale Version ersetzt sie.';
+
+  @override
+  String get testVersionChoose => 'Auswählen';
+
+  @override
+  String get updateSearchFailed =>
+      'Die Suche nach Updates hat nicht geklappt. Ist der Rahmen online?';
+
+  @override
+  String get updateRestartNote =>
+      'Android fragt eventuell noch einmal nach. Nach dem Update startet die Diashow wieder.';
+
+  @override
+  String get updateChecking => 'Der Download wird geprüft…';
+
+  @override
+  String get updateWaitingForAndroid =>
+      'Bitte bestätige die Frage von Android.';
+
+  @override
+  String get updateInstalling =>
+      'Wird installiert. Die App startet gleich neu…';
+
+  @override
+  String get updateInstallAsRoot => 'Mit Root installieren';
+
+  @override
+  String get updateRootNote =>
+      'Falls die Frage von Android nicht erscheint oder nicht funktioniert, kann dieses gerootete Gerät das Update auch ohne sie installieren.';
+
+  @override
+  String get updateTryAgain => 'Erneut versuchen';
+
+  @override
+  String get updateClose => 'Schließen';
+
+  @override
+  String get updateProblemDownload =>
+      'Das Herunterladen hat nicht geklappt. Bitte versuche es später noch einmal.';
+
+  @override
+  String get updateProblemDamaged =>
+      'Die heruntergeladene Datei ist beschädigt und wurde nicht installiert.';
+
+  @override
+  String get updateProblemWrongApp =>
+      'Die heruntergeladene Datei ist eine andere App und wurde nicht installiert.';
+
+  @override
+  String get updateProblemWrongSignature =>
+      'Die heruntergeladene Datei stammt nicht vom Hersteller dieser App und wurde nicht installiert.';
+
+  @override
+  String get updateProblemNotNewer =>
+      'Die heruntergeladene Version ist nicht neuer als die installierte.';
+
+  @override
+  String get updateProblemCancelled =>
+      'Das Update wurde nicht installiert, weil die Frage von Android nicht bestätigt wurde.';
+
+  @override
+  String get updateProblemInstall =>
+      'Android konnte das Update nicht installieren.';
 
   @override
   String get keepAliveDialogTitle => 'App am Laufen halten';

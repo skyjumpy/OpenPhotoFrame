@@ -208,11 +208,10 @@
   "notificationPermissionRequired": "Benachrichtigungs-Berechtigung wird für 'App am Laufen halten' benötigt",
 
   "autoUpdateTitle": "Automatische Updates",
-  "autoUpdateSubtitle": "Auf GitHub nach neuen Versionen suchen und installieren",
+  "autoUpdateSubtitle": "Regelmäßig auf GitHub nach neuen Versionen suchen und sie anbieten",
   "autoUpdateFdroidNote": "Nur für Installationen über GitHub. Wenn du die App über F-Droid installiert hast, lass dies aus und aktualisiere über F-Droid.",
   "autoUpdateSilentTitle": "Ohne Rückfrage installieren",
   "autoUpdateSilentSubtitle": "Device Owner erkannt: Updates können lautlos im Hintergrund installiert werden.",
-  "autoUpdatePromptNote": "Wenn ein Update verfügbar ist, wirst du vor der Installation gefragt.",
   "autoUpdateCheckNow": "Jetzt prüfen",
   "autoUpdateUpToDate": "Du bist auf dem neuesten Stand.",
   "updateAvailableTitle": "Update verfügbar",
@@ -227,6 +226,35 @@
   "updateDownloading": "Wird heruntergeladen…",
   "updateSkip": "Überspringen",
   "updateDownloadInstall": "Herunterladen & installieren",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "testVersions": "Testversionen",
+  "testVersionsSubtitle": "Änderungen ausprobieren, die noch nicht Teil der App sind",
+  "testVersionsNone": "Zurzeit gibt es keine neueren Testversionen.",
+  "testVersionsExplanation": "Diese Versionen können noch Fehler enthalten. Die nächste normale Version ersetzt sie.",
+  "testVersionChoose": "Auswählen",
+  "updateSearchFailed": "Die Suche nach Updates hat nicht geklappt. Ist der Rahmen online?",
+  "updateRestartNote": "Android fragt eventuell noch einmal nach. Nach dem Update startet die Diashow wieder.",
+  "updateChecking": "Der Download wird geprüft…",
+  "updateWaitingForAndroid": "Bitte bestätige die Frage von Android.",
+  "updateInstalling": "Wird installiert. Die App startet gleich neu…",
+  "updateInstallAsRoot": "Mit Root installieren",
+  "updateRootNote": "Falls die Frage von Android nicht erscheint oder nicht funktioniert, kann dieses gerootete Gerät das Update auch ohne sie installieren.",
+  "updateTryAgain": "Erneut versuchen",
+  "updateClose": "Schließen",
+  "updateProblemDownload": "Das Herunterladen hat nicht geklappt. Bitte versuche es später noch einmal.",
+  "updateProblemDamaged": "Die heruntergeladene Datei ist beschädigt und wurde nicht installiert.",
+  "updateProblemWrongApp": "Die heruntergeladene Datei ist eine andere App und wurde nicht installiert.",
+  "updateProblemWrongSignature": "Die heruntergeladene Datei stammt nicht vom Hersteller dieser App und wurde nicht installiert.",
+  "updateProblemNotNewer": "Die heruntergeladene Version ist nicht neuer als die installierte.",
+  "updateProblemCancelled": "Das Update wurde nicht installiert, weil die Frage von Android nicht bestätigt wurde.",
+  "updateProblemInstall": "Android konnte das Update nicht installieren.",
   
   "keepAliveDialogTitle": "App am Laufen halten",
   "keepAliveWhatDoes": "Was macht diese Funktion?",

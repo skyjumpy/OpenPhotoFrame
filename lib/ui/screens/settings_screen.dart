@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../l10n/app_localizations.dart';
+import '../dialogs/update_dialog.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import '../../domain/interfaces/config_provider.dart';
@@ -92,6 +93,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   late bool _keepAliveEnabled;
   late bool _autoUpdateEnabled;
   late bool _autoUpdateSilent;
+  bool _isSearchingUpdates = false;
   bool _isDeviceOwner = false;
   
   // Clock settings
@@ -181,7 +183,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _autoUpdateSilent = config.autoUpdateSilent;
     if (Platform.isAndroid) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final isOwner = await NativeUpdaterService.isDeviceOwner();
+        final isOwner = await const NativeUpdaterService().isDeviceOwner();
         if (mounted) {
           setState(() => _isDeviceOwner = isOwner);
         }
@@ -1054,24 +1056,29 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
                 if (!value) _autoUpdateSilent = false;
               }),
             ),
-            if (_autoUpdateEnabled) ...[
-              if (_isDeviceOwner)
-                SettingsSwitchRow(
-                  title: l10n.autoUpdateSilentTitle,
-                  subtitle: l10n.autoUpdateSilentSubtitle,
-                  value: _autoUpdateSilent,
-                  onChanged: (value) =>
-                      _change(() => _autoUpdateSilent = value),
-                ),
-              SettingsRow(
-                title: l10n.autoUpdateSearch,
-                subtitle: _isDeviceOwner ? null : l10n.autoUpdatePromptNote,
-                control: SettingsButton(
-                  label: l10n.autoUpdateCheckNow,
-                  onPressed: _checkForUpdateNow,
-                ),
+            if (_autoUpdateEnabled && _isDeviceOwner)
+              SettingsSwitchRow(
+                title: l10n.autoUpdateSilentTitle,
+                subtitle: l10n.autoUpdateSilentSubtitle,
+                value: _autoUpdateSilent,
+                onChanged: (value) => _change(() => _autoUpdateSilent = value),
               ),
-            ],
+            SettingsRow(
+              title: l10n.autoUpdateSearch,
+              subtitle: l10n.versionLabel(version),
+              control: SettingsButton(
+                label: l10n.autoUpdateCheckNow,
+                onPressed: _isSearchingUpdates ? null : _searchForUpdate,
+              ),
+            ),
+            SettingsRow(
+              title: l10n.testVersions,
+              subtitle: l10n.testVersionsSubtitle,
+              control: SettingsButton(
+                label: l10n.show,
+                onPressed: _isSearchingUpdates ? null : _showTestVersions,
+              ),
+            ),
           ],
           SettingsRow(
             title: l10n.about,
@@ -1130,20 +1137,49 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   }
 
 
-  Future<void> _checkForUpdateNow() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final service = context.read<UpdateService>();
-    // Persist the toggles so the service sees the current configuration.
-    await _saveSimpleSettings();
-    final info = await service.checkForUpdate(manual: true);
-    if (!mounted) return;
-    if (info == null) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.autoUpdateUpToDate)),
-      );
+  Future<void> _searchForUpdate() async {
+    final updates = await _findUpdates();
+    if (updates == null || !mounted) return;
+    final update = updates.update;
+    if (update == null) {
+      _showMessage(AppLocalizations.of(context)!.autoUpdateUpToDate);
+      return;
     }
-    // If an update is found, the service shows the prompt via onUpdateAvailable.
+    await showUpdateDialog(context, update, context.read<UpdateService>());
+  }
+
+  Future<void> _showTestVersions() async {
+    final updates = await _findUpdates();
+    if (updates == null || !mounted) return;
+    if (updates.tests.isEmpty) {
+      _showMessage(AppLocalizations.of(context)!.testVersionsNone);
+      return;
+    }
+    final test = await pickTestVersion(context, updates.tests);
+    if (test == null || !mounted) return;
+    await showUpdateDialog(context, test, context.read<UpdateService>());
+  }
+
+  /// Returns null after telling the user that GitHub could not be reached.
+  Future<AvailableUpdates?> _findUpdates() async {
+    setState(() => _isSearchingUpdates = true);
+    try {
+      return await context.read<UpdateService>().findUpdates();
+    } catch (e) {
+      debugPrint('Update search failed: $e');
+      if (mounted) {
+        _showMessage(AppLocalizations.of(context)!.updateSearchFailed);
+      }
+      return null;
+    } finally {
+      if (mounted) setState(() => _isSearchingUpdates = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   List<Widget> _buildSourcePanels() {

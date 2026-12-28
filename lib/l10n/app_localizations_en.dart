@@ -473,7 +473,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoUpdateSubtitle =>
-      'Check GitHub for new versions and install them';
+      'Search GitHub for new versions regularly and offer them';
 
   @override
   String get autoUpdateFdroidNote =>
@@ -485,10 +485,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get autoUpdateSilentSubtitle =>
       'Device Owner detected: updates can be installed silently in the background.';
-
-  @override
-  String get autoUpdatePromptNote =>
-      'When an update is available, you\'ll be asked before it is installed.';
 
   @override
   String get autoUpdateCheckNow => 'Check now';
@@ -512,6 +508,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateDownloadInstall => 'Download & install';
+
+  @override
+  String versionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get testVersions => 'Test versions';
+
+  @override
+  String get testVersionsSubtitle =>
+      'Try out changes that are not part of the app yet';
+
+  @override
+  String get testVersionsNone => 'There are no newer test versions right now.';
+
+  @override
+  String get testVersionsExplanation =>
+      'These versions may still contain bugs. The next normal version replaces them.';
+
+  @override
+  String get testVersionChoose => 'Choose';
+
+  @override
+  String get updateSearchFailed =>
+      'Could not search for updates. Is the frame online?';
+
+  @override
+  String get updateRestartNote =>
+      'Android may ask you once more. The slideshow starts again after the update.';
+
+  @override
+  String get updateChecking => 'Checking the download…';
+
+  @override
+  String get updateWaitingForAndroid => 'Please confirm Android\'s question.';
+
+  @override
+  String get updateInstalling =>
+      'Installing. The app will restart in a moment…';
+
+  @override
+  String get updateInstallAsRoot => 'Install as root';
+
+  @override
+  String get updateRootNote =>
+      'If Android\'s question doesn\'t show up or doesn\'t work, this rooted device can install the update without it.';
+
+  @override
+  String get updateTryAgain => 'Try again';
+
+  @override
+  String get updateClose => 'Close';
+
+  @override
+  String get updateProblemDownload =>
+      'The download did not work. Please try again later.';
+
+  @override
+  String get updateProblemDamaged =>
+      'The downloaded file is damaged and was not installed.';
+
+  @override
+  String get updateProblemWrongApp =>
+      'The downloaded file is a different app and was not installed.';
+
+  @override
+  String get updateProblemWrongSignature =>
+      'The downloaded file was not signed by the maker of this app and was not installed.';
+
+  @override
+  String get updateProblemNotNewer =>
+      'The downloaded version is not newer than the installed one.';
+
+  @override
+  String get updateProblemCancelled =>
+      'The update was not installed because Android\'s question was not confirmed.';
+
+  @override
+  String get updateProblemInstall => 'Android could not install the update.';
 
   @override
   String get keepAliveDialogTitle => 'Keep App Running';

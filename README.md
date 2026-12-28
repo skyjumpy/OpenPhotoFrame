@@ -45,12 +45,12 @@ flutter run -d linux
 
 ## 🔄 Automatic Updates
 
-OpenPhotoFrame can update itself from GitHub releases. It is **opt-in** and **off by default** — enable it under **Settings → Device → Automatic updates**. This is only for installs from GitHub; if you installed via F-Droid, leave it off and update through F-Droid instead.
+This fork can update itself from its own [GitHub releases](https://github.com/skyjumpy/openphotoframe/releases), without a computer: tap **Settings → Device → Search for updates → Check now**, then **Download & install**. Android may ask for confirmation (you may need to allow "Install unknown apps" once). The slideshow starts again after the update.
 
-When enabled, the app checks the latest GitHub release roughly every 8 hours:
-
-- **Default:** when a newer version is found you get a prompt to *Skip* or *Download & install*. Android then shows its install confirmation (you may need to allow "Install unknown apps" once).
-- **Silent:** if the app is the device's **Device Owner**, updates download and install silently in the background with no prompt — ideal for a wall-mounted frame you never touch.
+- **Safe:** the app only accepts a newer version of itself that is signed with the same key. It never offers versions of the original OpenPhotoFrame.
+- **Test versions:** **Settings → Device → Test versions** lists the builds of open pull requests. Signed builds are published as pre-releases named `test-pr-…` and removed when the pull request is closed.
+- **Rooted frames:** if Android's question doesn't show up, the app offers to install the update as root. Based on [ferni7's fork](https://github.com/ferni7/OpenPhotoFrame).
+- **Automatic updates** (off by default): searches roughly every 8 hours and asks before installing. If the app is the device's **Device Owner**, it can also install silently.
 
 ### Silent updates via Device Owner
 
@@ -66,7 +66,7 @@ Then enable **Settings → Device → Automatic updates → Install without conf
 adb shell dpm remove-active-admin io.github.skyjumpy.openphotoframe/io.github.micw.openphotoframe.ScreenAdminReceiver
 ```
 
-> Updates only install over an existing app when signed with the same key. The project's reproducible builds ensure the GitHub APKs match the F-Droid signing key, so switching between them keeps your data.
+> Updates only install over an existing app when signed with the same key.
 
 ## 🛠️ Development
 

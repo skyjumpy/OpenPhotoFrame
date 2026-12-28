@@ -239,11 +239,10 @@
   "notificationPermissionRequired": "Notification permission is required for Keep App Running",
 
   "autoUpdateTitle": "Automatic updates",
-  "autoUpdateSubtitle": "Check GitHub for new versions and install them",
+  "autoUpdateSubtitle": "Search GitHub for new versions regularly and offer them",
   "autoUpdateFdroidNote": "Only for installs from GitHub. If you installed via F-Droid, leave this off and update through F-Droid.",
   "autoUpdateSilentTitle": "Install without confirmation",
   "autoUpdateSilentSubtitle": "Device Owner detected: updates can be installed silently in the background.",
-  "autoUpdatePromptNote": "When an update is available, you'll be asked before it is installed.",
   "autoUpdateCheckNow": "Check now",
   "autoUpdateUpToDate": "You're up to date.",
   "updateAvailableTitle": "Update available",
@@ -258,6 +257,35 @@
   "updateDownloading": "Downloading…",
   "updateSkip": "Skip",
   "updateDownloadInstall": "Download & install",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "testVersions": "Test versions",
+  "testVersionsSubtitle": "Try out changes that are not part of the app yet",
+  "testVersionsNone": "There are no newer test versions right now.",
+  "testVersionsExplanation": "These versions may still contain bugs. The next normal version replaces them.",
+  "testVersionChoose": "Choose",
+  "updateSearchFailed": "Could not search for updates. Is the frame online?",
+  "updateRestartNote": "Android may ask you once more. The slideshow starts again after the update.",
+  "updateChecking": "Checking the download…",
+  "updateWaitingForAndroid": "Please confirm Android's question.",
+  "updateInstalling": "Installing. The app will restart in a moment…",
+  "updateInstallAsRoot": "Install as root",
+  "updateRootNote": "If Android's question doesn't show up or doesn't work, this rooted device can install the update without it.",
+  "updateTryAgain": "Try again",
+  "updateClose": "Close",
+  "updateProblemDownload": "The download did not work. Please try again later.",
+  "updateProblemDamaged": "The downloaded file is damaged and was not installed.",
+  "updateProblemWrongApp": "The downloaded file is a different app and was not installed.",
+  "updateProblemWrongSignature": "The downloaded file was not signed by the maker of this app and was not installed.",
+  "updateProblemNotNewer": "The downloaded version is not newer than the installed one.",
+  "updateProblemCancelled": "The update was not installed because Android's question was not confirmed.",
+  "updateProblemInstall": "Android could not install the update.",
   
   "keepAliveDialogTitle": "Keep App Running",
   "keepAliveWhatDoes": "What does this do?",
