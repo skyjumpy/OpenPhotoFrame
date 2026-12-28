@@ -13,6 +13,7 @@ OpenPhotoFrame is a free, open-source slideshow app that syncs photos from your 
 - **🖼️ Beautiful Slideshow** – Smooth crossfade transitions between your photos
 - **☁️ Nextcloud Sync** – Sync photos from a Nextcloud public share link (WebDAV)
 - **📁 Local First** – Works offline, photos are cached locally
+- **✨ New Pictures First** – Newly arrived photos are shown right away, then the shuffle resumes
 - **⚙️ Simple Settings** – Configure slide duration, transition speed, and sync interval
 - **🌙 Always On** – Designed to run 24/7 as a dedicated photo frame
 - **🔒 Privacy First** – Your photos stay on your server, no third-party cloud required

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:photo_manager/photo_manager.dart';
 
@@ -32,6 +33,20 @@ class HybridPhotoRepository implements PhotoRepository {
   
   // FileSystem mode resources
   StreamSubscription? _dirWatcher;
+  Timer? _pollTimer;
+  Timer? _rescanTimer;
+  Future<void>? _runningScan;
+  bool _scanAgain = false;
+
+  /// How often the photo folder is re-read in filesystem mode.
+  ///
+  /// The watcher alone is not enough: on Android and Linux it does not report
+  /// changes in subfolders, and it can miss files written by other apps
+  /// (such as Syncthing) on shared storage.
+  final Duration pollInterval;
+
+  /// Collects bursts of file events (many files synced at once) into one scan.
+  static const _rescanDelay = Duration(milliseconds: 500);
   
   // MediaStore mode resources
   String? _selectedAlbumId;
@@ -41,6 +56,7 @@ class HybridPhotoRepository implements PhotoRepository {
     required StorageProvider storageProvider,
     required MetadataProvider metadataProvider,
     required ConfigProvider configProvider,
+    this.pollInterval = const Duration(seconds: 15),
   })  : _storageProvider = storageProvider,
         _metadataProvider = metadataProvider,
         _config = configProvider;
@@ -75,7 +91,11 @@ class HybridPhotoRepository implements PhotoRepository {
   
   /// Clean up all resources (watchers, listeners)
   Future<void> _cleanup() async {
-    // Stop FileSystem watcher
+    // Stop FileSystem watcher and polling
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    _rescanTimer?.cancel();
+    _rescanTimer = null;
     await _dirWatcher?.cancel();
     _dirWatcher = null;
     
@@ -94,6 +114,10 @@ class HybridPhotoRepository implements PhotoRepository {
     } else {
       await _scanFileSystem();
       _setupFileWatcher();
+      _pollTimer?.cancel();
+      _pollTimer = Timer.periodic(pollInterval, (_) {
+        if (_runningScan == null) _scanFileSystem(onlyNotifyIfChanged: true);
+      });
     }
   }
 
@@ -124,8 +148,11 @@ class HybridPhotoRepository implements PhotoRepository {
         }
 
         if (shouldScan) {
-          _log.info("File change detected: ${event.type} ${event.path}");
-          _scanFileSystem();
+          _log.fine("File change detected: ${event.type} ${event.path}");
+          _rescanTimer ??= Timer(_rescanDelay, () {
+            _rescanTimer = null;
+            _scanFileSystem();
+          });
         }
       });
     } catch (e) {
@@ -135,51 +162,98 @@ class HybridPhotoRepository implements PhotoRepository {
 
   bool _isPartFile(String path) => path.endsWith('.part');
 
-  Future<void> _scanFileSystem() async {
+  /// Scans the photo folder. Only one scan runs at a time: a request that comes
+  /// in during a scan makes that scan run once more, and completes with it.
+  Future<void> _scanFileSystem({bool onlyNotifyIfChanged = false}) {
+    if (_runningScan != null) {
+      _scanAgain = true;
+      return _runningScan!;
+    }
+
+    return _runningScan = () async {
+      try {
+        var notifyAlways = !onlyNotifyIfChanged;
+        do {
+          _scanAgain = false;
+          await _scanFileSystemOnce(notifyAlways: notifyAlways);
+          notifyAlways = true;
+        } while (_scanAgain && !_photosController.isClosed);
+      } finally {
+        _runningScan = null;
+      }
+    }();
+  }
+
+  Future<void> _scanFileSystemOnce({required bool notifyAlways}) async {
     try {
       final localDir = await _storageProvider.getPhotoDirectory();
       _log.fine("Scanning photos in: ${localDir.path}");
-      
-      if (!await localDir.exists()) {
-        _log.info("Photo directory does not exist yet.");
-        _photos = [];
-        _photosController.add(null);
-        return;
-      }
 
-      final files = localDir
-          .listSync(recursive: true, followLinks: false)
-          .whereType<File>()
-          .toList()
-        ..sort((left, right) => left.path.compareTo(right.path));
       final newPhotos = <PhotoEntry>[];
 
-      for (var file in files) {
-        if (_isImage(file.path) && !file.path.endsWith('.part')) {
-          // Preserve existing PhotoEntry instances to maintain runtime state
-          final existingIndex = _photos.indexWhere((p) => p.file.path == file.path);
+      if (await localDir.exists()) {
+        final files = await _listImages(localDir)
+          ..sort((left, right) => left.path.compareTo(right.path));
 
-          if (existingIndex != -1) {
-            newPhotos.add(_photos[existingIndex]);
-          } else {
-            // Only get file stats (EXIF loaded lazily when displayed)
-            final stat = await file.stat();
-            newPhotos.add(PhotoEntry(
-              file: file,
-              date: stat.modified,  // File date for shuffle algorithm
-              sizeBytes: stat.size,
-            ));
+        // Preserve existing PhotoEntry instances to maintain runtime state
+        final existing = {for (final photo in _photos) photo.file.path: photo};
+
+        for (final file in files) {
+          final known = existing[file.path];
+          if (known != null) {
+            newPhotos.add(known);
+            continue;
           }
+
+          // Only get file stats (EXIF loaded lazily when displayed)
+          final stat = await file.stat();
+          if (stat.type == FileSystemEntityType.notFound) continue; // Just deleted
+          newPhotos.add(PhotoEntry(
+            file: file,
+            date: stat.modified,  // File date for shuffle algorithm
+            sizeBytes: stat.size,
+          ));
         }
+      } else {
+        _log.info("Photo directory does not exist yet.");
       }
-      
+
+      final changed = !listEquals(newPhotos, _photos);
       _photos = newPhotos;
-      _log.info("Scanned ${_photos.length} photos from filesystem.");
-      _photosController.add(null);
-      
+      if ((changed || notifyAlways) && !_photosController.isClosed) {
+        _log.info("Scanned ${_photos.length} photos from filesystem.");
+        _photosController.add(null);
+      }
     } catch (e) {
       _log.severe("Error scanning photos from filesystem", e);
     }
+  }
+
+  /// Lists all images below [root], skipping hidden files and folders such as
+  /// Syncthing's `.stversions` (deleted pictures) or Android's `.thumbnails`.
+  Future<List<File>> _listImages(Directory root) async {
+    final images = <File>[];
+    final pending = [root];
+
+    while (pending.isNotEmpty) {
+      final dir = pending.removeLast();
+      try {
+        await for (final entity in dir.list(followLinks: false)) {
+          final name = entity.path.split(Platform.pathSeparator).last;
+          if (name.startsWith('.')) continue;
+
+          if (entity is Directory) {
+            pending.add(entity);
+          } else if (entity is File && _isImage(name)) {
+            images.add(entity);
+          }
+        }
+      } on FileSystemException catch (e) {
+        if (identical(dir, root)) rethrow;
+        _log.warning("Skipping folder that cannot be read: ${dir.path}", e);
+      }
+    }
+    return images;
   }
 
   // ============================================================

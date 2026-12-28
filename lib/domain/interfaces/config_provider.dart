@@ -89,6 +89,13 @@ abstract class ConfigProvider extends ChangeNotifier {
   String? get customPhotoPath; // null = use internal app folder, otherwise external path
   set customPhotoPath(String? value);
   
+  // Newly arrived pictures
+  bool get showNewPhotosFirst; // Show pictures that just arrived before resuming the shuffle
+  set showNewPhotosFirst(bool value);
+
+  int get newPhotoDurationSeconds; // How long each newly arrived picture is shown
+  set newPhotoDurationSeconds(int value);
+
   // Photo info overlay settings
   bool get showPhotoInfo; // Show photo info overlay (date, location)
   set showPhotoInfo(bool value);

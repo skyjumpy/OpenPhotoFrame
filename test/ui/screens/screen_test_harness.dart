@@ -54,6 +54,12 @@ class FakePhotoService extends ChangeNotifier implements PhotoService {
   Stream<void> get onPhotosChanged => const Stream.empty();
 
   @override
+  bool get isShowingNewPhoto => false;
+
+  @override
+  PhotoEntry? nextNewPhoto() => null;
+
+  @override
   Future<void> initialize() async {}
 
   @override

@@ -165,6 +165,18 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set customPhotoPath(String? value) {}
 
   @override
+  bool get showNewPhotosFirst => true;
+
+  @override
+  set showNewPhotosFirst(bool value) {}
+
+  @override
+  int get newPhotoDurationSeconds => 30;
+
+  @override
+  set newPhotoDurationSeconds(int value) {}
+
+  @override
   bool get showPhotoInfo => false;
 
   @override
