@@ -351,6 +351,7 @@ class PhotoService extends ChangeNotifier {
   PhotoEntry? nextNewPhoto() {
     while (_newPhotos.isNotEmpty) {
       final photo = _newPhotos.removeAt(0);
+      if (photo.unplayable) continue;
       if (!photo.file.existsSync()) continue; // Deleted in the meantime
       _addToHistory(photo);
       _isShowingNewPhoto = true;
@@ -392,7 +393,7 @@ class PhotoService extends ChangeNotifier {
     _isShowingNewPhoto = false;
 
     // 3. Otherwise, pick one from the whole collection
-    final photos = _repository.photos;
+    final photos = _repository.photos.where((p) => !p.unplayable).toList();
     final photo = _playlistStrategy.nextPhoto(photos);
     
     if (photo != null) {
@@ -412,6 +413,29 @@ class PhotoService extends ChangeNotifier {
     return _history[_historyIndex];
   }
   
+  /// Returns what to show instead of [photo], which this device can't show, and
+  /// leaves [photo] out from now on. With [backwards] the search goes back in
+  /// the history. Returns null if there is nothing else.
+  PhotoEntry? replaceUnplayable(PhotoEntry photo, {bool backwards = false}) {
+    photo.unplayable = true;
+    for (var i = _history.length - 1; i >= 0; i--) {
+      if (!identical(_history[i], photo)) continue;
+      _history.removeAt(i);
+      if (i < _historyIndex || (i == _historyIndex && !backwards)) {
+        _historyIndex--;
+      }
+    }
+    if (_history.isEmpty) _historyIndex = -1;
+    if (backwards && _historyIndex > 0) return previousPhoto();
+    // Nothing further back, so stay with the oldest one
+    if (backwards && _history.isNotEmpty) {
+      _historyIndex = 0;
+      _isShowingNewPhoto = false;
+      return _history.first;
+    }
+    return nextPhoto();
+  }
+
   /// False if the pictures are downloaded from a server: the next sync would
   /// bring a deleted picture back.
   bool get canDeletePhotos =>

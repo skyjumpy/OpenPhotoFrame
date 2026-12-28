@@ -216,6 +216,40 @@ void main() {
     expect(service.nextPhoto(), a);
   });
 
+  group('a file that cannot be shown', () {
+    late PhotoEntry a, b;
+
+    setUp(() {
+      a = photo('a.mp4', year: 2010);
+      b = photo('b.png', year: 2011);
+      service.nextPhoto();
+      repository.update([old, a, b]);
+      expect([service.nextPhoto(), service.nextPhoto()], [a, b]);
+    });
+
+    test('is skipped on the way back, and not picked again', () {
+      expect(service.previousPhoto(), a);
+      expect(service.replaceUnplayable(a, backwards: true), old);
+      expect(service.nextPhoto(), b);
+      expect(service.previousPhoto(), old);
+    });
+
+    test('is skipped on the way forward', () {
+      service.previousPhoto();
+      service.previousPhoto();
+      expect(service.nextPhoto(), a);
+      expect(service.replaceUnplayable(a), b);
+      expect(service.previousPhoto(), old);
+    });
+
+    test('leaves nothing if it was the only one', () {
+      repository.update([a]);
+      expect(service.nextPhoto(), a);
+      expect(service.replaceUnplayable(a), isNull);
+      expect(service.previousPhoto(), isNull);
+    });
+  });
+
   test('pictures from a server cannot be deleted', () {
     expect(service.canDeletePhotos, isTrue);
     config.activeSourceType = 'nextcloud_link';

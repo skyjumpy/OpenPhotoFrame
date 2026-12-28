@@ -15,11 +15,13 @@ import '../../infrastructure/services/native_display_controller.dart';
 import '../../infrastructure/services/native_screen_control_service.dart';
 import '../../infrastructure/services/geocoding_service.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
+import '../../domain/models/media_type.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../domain/models/photo_fit.dart';
 import '../../domain/models/slide_duration.dart';
 import '../widgets/photo_actions_menu.dart';
 import '../widgets/photo_slide.dart';
+import '../widgets/slide_video.dart';
 import '../widgets/photo_zoom_layer.dart';
 import '../widgets/clock_overlay.dart';
 import '../widgets/photo_info_overlay.dart';
@@ -76,6 +78,12 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   // Custom Stack for Transitions
   final List<_SlideItem> _slides = [];
+  
+  // How much longer than expected a video may take before it is skipped
+  static const _videoGracePeriod = Duration(seconds: 30);
+
+  // Completes when all videos that are no longer shown are closed
+  Future<void> _videoReleased = Future.value();
   
   // Transaction ID to cancel outdated transitions
   int _transitionId = 0;
@@ -269,6 +277,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     }
     if (mounted) {
       setState(() => _isDisplayOff = false);
+      _updateVideo();
       _showNewPhotosIfWaiting();
     }
   }
@@ -320,7 +329,10 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       } else {
         await displayController.setMode(DisplayMode.off);
       }
-      if (mounted) setState(() => _isDisplayOff = true);
+      if (mounted) {
+        setState(() => _isDisplayOff = true);
+        _updateVideo();
+      }
       
     } else if (!isNight && _isDisplayOff) {
       // Switch to day mode (screen on)
@@ -333,6 +345,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       }
       if (mounted) {
         setState(() => _isDisplayOff = false);
+        _updateVideo();
         _showNewPhotosIfWaiting();
       }
     } else if (!isNight && !_isDisplayOff && NativeScreenControlService.isSupported) {
@@ -426,9 +439,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       _stopTimer();
       _transitionId++; // Drop a photo change that is still loading
       setState(() {
-        for (final slide in _slides) {
-          slide.controller.dispose();
-        }
+        _slides.forEach(_disposeSlide);
         _slides.clear();
         _currentPhoto = null;
         _isLoading = false;
@@ -440,19 +451,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _timer?.cancel();
     // Restarted by _onZoomEnd or _openPhotoMenu
     if (_isZoomed || _isMenuOpen) return;
-    final config = context.read<ConfigProvider>();
-    final isNewPhoto = context.read<PhotoService>().isShowingNewPhoto;
-    final slideDuration = Duration(
-      seconds: max(
-        isNewPhoto ? config.newPhotoDurationSeconds : config.slideDurationSeconds,
-        minSlideDurationSeconds,
-      ),
-    );
     // One-shot timer that is re-armed once the next photo is on screen. With a
     // periodic timer and a short duration, a photo that takes longer to decode
     // than the slide duration would be superseded before it is ever shown.
     late final Timer timer;
-    timer = Timer(slideDuration, () async {
+    timer = Timer(_currentSlideDuration(), () async {
       try {
         await _nextSlide();
       } finally {
@@ -461,12 +464,94 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       }
     });
     _timer = timer;
+    _updateVideo();
+  }
+
+  /// How much longer the current slide stays. Videos end the slide themselves,
+  /// so for them this is only a safety net until they have finished.
+  Duration _currentSlideDuration() {
+    final slide = _slides.lastOrNull;
+    final minDuration = const Duration(seconds: minSlideDurationSeconds);
+    if (slide != null && slide.photo.isVideo) {
+      switch (slide.video?.state) {
+        case null:
+        case SlideVideoState.loading:
+          return _videoGracePeriod;
+        case SlideVideoState.ready:
+          return slide.video!.remaining + _videoGracePeriod;
+        case SlideVideoState.finished:
+          // Very short videos stay on their last frame for a moment
+          final missing = minDuration - slide.video!.duration;
+          return missing.isNegative ? Duration.zero : missing;
+        case SlideVideoState.failed:
+          break; // Its first frame is shown like a photo
+      }
+    }
+
+    final config = context.read<ConfigProvider>();
+    final isNewPhoto = context.read<PhotoService>().isShowingNewPhoto;
+    return Duration(
+      seconds: max(
+        isNewPhoto ? config.newPhotoDurationSeconds : config.slideDurationSeconds,
+        minSlideDurationSeconds,
+      ),
+    );
   }
 
   /// Stops auto-advance, also if a photo is being loaded right now.
   void _stopTimer() {
     _timer?.cancel();
     _timer = null;
+    _updateVideo();
+  }
+
+  /// Starts, pauses or closes the video of the current slide, depending on
+  /// whether the slideshow is running and visible.
+  void _updateVideo() {
+    final slide = _slides.lastOrNull;
+    if (slide == null || !slide.photo.isVideo || !slide.isSettled) return;
+
+    if (_isPaused || _isDisplayOff) {
+      // Don't occupy the video decoder all night. Starts over afterwards.
+      if (slide.video != null) setState(() => _releaseVideo(slide));
+    } else if (_timer == null) {
+      slide.video?.pause();
+    } else if (slide.video == null) {
+      final video = slide.video = SlideVideo(
+        slide.photo.file,
+        onStateChanged: () => _onVideoStateChanged(slide),
+      );
+      // Small devices can't decode two videos at once
+      _videoReleased.then((_) => video.open());
+    } else {
+      slide.video!.play();
+    }
+  }
+
+  void _onVideoStateChanged(_SlideItem slide) {
+    if (!mounted || slide != _slides.lastOrNull) return;
+    setState(() {}); // Shows the video as soon as it is ready
+
+    final failed = slide.video?.state == SlideVideoState.failed;
+    if (failed) slide.photo.unplayable = true;
+    if (_timer == null) return;
+    _startTimer();
+    if (!failed) return;
+
+    final next = context.read<PhotoService>().replaceUnplayable(slide.photo);
+    if (next != null) _transitionTo(next);
+  }
+
+  void _releaseVideo(_SlideItem slide) {
+    final video = slide.video;
+    if (video == null) return;
+    slide.video = null;
+    _videoReleased = Future.wait([_videoReleased, video.release()]);
+  }
+
+  void _disposeSlide(_SlideItem slide) {
+    slide.controller.dispose();
+    _releaseVideo(slide);
   }
 
   /// Interrupts the shuffle to show pictures that just arrived. They stay
@@ -493,6 +578,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     
     if (photo != null && photo.file.path != _currentPhoto?.file.path) {
       await _transitionTo(photo);
+    } else if (_slides.lastOrNull?.video?.state == SlideVideoState.finished) {
+      // Nothing else to show, so play it again
+      setState(() => _releaseVideo(_slides.last));
     }
   }
 
@@ -623,6 +711,19 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       print('Failed to preload image: $e');
       // Deleted since the last scan - keep showing the current one
       if (!photo.file.existsSync()) return;
+      if (photo.isVideo || isHeicFile(photo.file.path)) {
+        // This device can't show it, so go on with something else
+        if (!mounted || myTransitionId != _transitionId) return;
+        final next = context.read<PhotoService>().replaceUnplayable(
+          photo,
+          backwards: slideDirection == SlideDirection.left,
+        );
+        if (next == null || next.file.path == _currentPhoto?.file.path) {
+          setState(() => _isLoading = false);
+          return;
+        }
+        return _transitionTo(next, slideDirection: slideDirection);
+      }
       // Continue anyway - the image might still load
     }
 
@@ -668,6 +769,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       _currentPhoto = photo;
       _slides.add(newItem);
     });
+    // Count from now on, and not by what was shown before
+    if (_timer != null) _startTimer();
 
     // Start animation
     controller.forward().then((_) {
@@ -675,10 +778,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       if (mounted && _slides.contains(newItem)) {
         setState(() {
           while (_slides.first != newItem) {
-            _slides.first.controller.dispose();
-            _slides.removeAt(0);
+            _disposeSlide(_slides.removeAt(0));
           }
+          newItem.isSettled = true;
         });
+        _updateVideo();
       }
     });
   }
@@ -803,13 +907,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     // Stop Keep Alive service if it was running
     KeepAliveService.stopService();
     
-    _stopTimer();
+    _timer?.cancel();
     _photosSubscription?.cancel();
     _scheduleSubscription?.cancel();
     _scheduleTimer?.cancel();
-    for (var slide in _slides) {
-      slide.controller.dispose();
-    }
+    _slides.forEach(_disposeSlide);
     WakelockPlus.disable();
     super.dispose();
   }
@@ -880,6 +982,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               screenSize: _screenSize!,
               blurBorders: config.blurBorders,
               fit: _fitOf(slide, config),
+              video: slide.video,
             );
             
             // Use slide animation for manual navigation, fade for auto-advance
@@ -987,6 +1090,11 @@ class _SlideItem {
   final double? aspectRatio; // Width / height, null if the photo is unreadable
   final AnimationController controller;
   final SlideDirection? slideDirection; // null = fade, left/right = slide
+
+  // The transition is over and no other slide is left. Videos start only then,
+  // so that they run smoothly. Until then their first frame is shown.
+  bool isSettled = false;
+  SlideVideo? video;
 
   _SlideItem({
     required this.photo,
