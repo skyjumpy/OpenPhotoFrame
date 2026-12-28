@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<!-- Served by PhotoUploadServer to phones on the home network. Based on the
+     upload page by David Isaac (https://github.com/davytr/OpenPhotoFrame). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Photo Frame</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0 auto; max-width: 480px; min-height: 100vh; padding: 40px 24px;
+    background: #0b0c0e; color: #f3f4f6;
+    font: 18px/1.45 system-ui, sans-serif;
+  }
+  h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; font-weight: 600; }
+  p { margin: 0 0 16px; color: #a9afb8; }
+  .button {
+    display: block; width: 100%; margin-top: 16px; padding: 20px;
+    border: 0; border-radius: 16px; background: #2b2e33; color: #f3f4f6;
+    font: inherit; font-size: 20px; font-weight: 500; text-align: center;
+    cursor: pointer;
+  }
+  .main { background: #ffc857; color: #1c1503; }
+  input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  input:focus-visible + .button, .button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .panel { margin-top: 24px; padding: 20px; border-radius: 16px; background: #15171a; }
+  .panel p { margin: 0; }
+  #headline { color: #f3f4f6; font-size: 20px; font-weight: 500; }
+  progress {
+    display: block; width: 100%; height: 12px; margin: 16px 0; border: 0;
+    border-radius: 6px; overflow: hidden; background: #2b2e33;
+    -webkit-appearance: none; appearance: none;
+  }
+  progress::-webkit-progress-bar { background: #2b2e33; }
+  progress::-webkit-progress-value { background: #ffc857; }
+  progress::-moz-progress-bar { background: #ffc857; }
+  ul { margin: 16px 0 0; padding: 0; list-style: none; }
+  li { padding: 10px 0; border-top: 1px solid #2b2e33; overflow-wrap: anywhere; }
+  li span { display: block; color: #a9afb8; font-size: 16px; }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<p id="intro"></p>
+
+<div class="panel" id="status" role="status" hidden>
+  <p id="headline"></p>
+  <progress id="progress" max="1" value="0"></progress>
+  <p id="detail"></p>
+  <ul id="problems" hidden></ul>
+</div>
+
+<div id="actions">
+  <button class="button main" id="retry" hidden></button>
+  <input type="file" id="files" accept="image/*,video/*" multiple>
+  <label class="button main" for="files" id="choose"></label>
+  <button class="button" id="done" hidden></button>
+</div>
+
+<script>
+'use strict';
+const texts = {
+  en: {
+    title: 'Send photos to the frame',
+    intro: 'Choose photos and videos. They appear on the photo frame.',
+    choose: 'Choose photos',
+    chooseMore: 'Send more photos',
+    retry: 'Try again',
+    done: 'Done, show the photos',
+    sending: (i, n) => `Sending ${i} of ${n}`,
+    keepOpen: 'Please keep this page open.',
+    saved: n => n === 1 ? '1 file has arrived' : `${n} files have arrived`,
+    nothing: 'Nothing new has arrived',
+    duplicates: n => n === 1 ? '1 was already on the frame.' : `${n} were already on the frame.`,
+    unsupported: 'The frame cannot show this kind of file.',
+    tooLarge: 'This file is too large.',
+    noSpace: 'There is no more storage left on the frame.',
+    failed: 'This file did not arrive.',
+    offline: 'The frame does not answer. Is the phone on the same Wi-Fi? If the code is no longer shown on the frame, open it again and scan the new one.',
+    bye: 'Thank you! The frame now shows the photos.',
+  },
+  de: {
+    title: 'Fotos an den Bilderrahmen senden',
+    intro: 'Wähle Fotos und Videos aus. Sie erscheinen dann auf dem Bilderrahmen.',
+    choose: 'Fotos auswählen',
+    chooseMore: 'Weitere Fotos senden',
+    retry: 'Noch einmal versuchen',
+    done: 'Fertig, Fotos zeigen',
+    sending: (i, n) => `${i} von ${n} wird gesendet`,
+    keepOpen: 'Bitte lass diese Seite offen.',
+    saved: n => n === 1 ? '1 Datei ist angekommen' : `${n} Dateien sind angekommen`,
+    nothing: 'Es ist nichts Neues angekommen',
+    duplicates: n => n === 1 ? '1 war schon auf dem Rahmen.' : `${n} waren schon auf dem Rahmen.`,
+    unsupported: 'Diese Art von Datei kann der Rahmen nicht zeigen.',
+    tooLarge: 'Diese Datei ist zu groß.',
+    noSpace: 'Auf dem Rahmen ist kein Speicherplatz mehr frei.',
+    failed: 'Diese Datei ist nicht angekommen.',
+    offline: 'Der Rahmen antwortet nicht. Ist das Handy im selben WLAN? Falls der Code am Rahmen nicht mehr zu sehen ist, öffne ihn dort noch einmal und scanne den neuen.',
+    bye: 'Danke! Der Rahmen zeigt jetzt die Fotos.',
+  },
+};
+const language = navigator.language.startsWith('de') ? 'de' : 'en';
+const t = texts[language];
+const $ = id => document.getElementById(id);
+const base = location.pathname.replace(/\/$/, '');
+
+document.documentElement.lang = language;
+document.title = t.title;
+$('title').textContent = t.title;
+$('intro').textContent = t.intro;
+$('choose').textContent = t.choose;
+$('retry').textContent = t.retry;
+$('done').textContent = t.done;
+
+let toRetry = [];
+let isSending = false;
+
+$('files').onchange = () => {
+  const files = [...$('files').files];
+  if (files.length) send(files);
+};
+$('retry').onclick = () => send(toRetry);
+$('done').onclick = async () => {
+  try {
+    await fetch(base + '/done', { method: 'POST' });
+    $('intro').textContent = t.bye;
+    $('status').hidden = $('actions').hidden = true;
+  } catch (_) {
+    showSummary(t.offline);
+  }
+};
+window.addEventListener('beforeunload', event => {
+  if (isSending) event.preventDefault();
+});
+
+async function send(files) {
+  isSending = true;
+  const counts = { saved: 0, duplicate: 0 };
+  const problems = [];
+  toRetry = [];
+  $('actions').hidden = true;
+  $('status').hidden = $('progress').hidden = false;
+  $('problems').hidden = true;
+  showSummary(t.keepOpen);
+
+  const totalBytes = files.reduce((sum, file) => sum + file.size, 0) || 1;
+  let sentBytes = 0;
+  let isOffline = false;
+  for (const [index, file] of files.entries()) {
+    $('headline').textContent = t.sending(index + 1, files.length);
+    const onProgress = bytes => {
+      $('progress').value = (sentBytes + bytes) / totalBytes;
+    };
+    onProgress(0);
+
+    // Later files would only make everyone wait if the frame is gone
+    const result = isOffline ? 'offline' : await sendWithRetry(file, onProgress);
+    sentBytes += file.size;
+    if (result in counts) {
+      counts[result]++;
+      continue;
+    }
+    if (result === 'offline') {
+      isOffline = true;
+    } else {
+      problems.push([file.name, t[result] || t.failed]);
+    }
+    if (result === 'offline' || result === 'failed') toRetry.push(file);
+  }
+
+  isSending = false;
+  $('files').value = '';
+  $('progress').hidden = true;
+  $('headline').textContent = counts.saved ? t.saved(counts.saved) : t.nothing;
+  $('problems').replaceChildren(...problems.map(([name, reason]) => {
+    const item = document.createElement('li');
+    const text = document.createElement('span');
+    text.textContent = reason;
+    item.append(name, text);
+    return item;
+  }));
+  $('problems').hidden = !problems.length;
+  showSummary([
+    counts.duplicate ? t.duplicates(counts.duplicate) : '',
+    isOffline ? t.offline : '',
+  ].join(' ').trim());
+  $('retry').hidden = !toRetry.length;
+  $('choose').textContent = t.chooseMore;
+  $('choose').classList.toggle('main', !toRetry.length);
+  $('done').hidden = isOffline;
+  $('actions').hidden = false;
+}
+
+function showSummary(text) {
+  $('detail').textContent = text;
+  $('detail').hidden = !text;
+}
+
+/** Tries a second time, as Wi-Fi may be gone for a moment. */
+async function sendWithRetry(file, onProgress) {
+  const result = await sendFile(file, onProgress);
+  if (result !== 'offline') return result;
+  await new Promise(resolve => setTimeout(resolve, 2000));
+  return sendFile(file, onProgress);
+}
+
+/** Returns an UploadResult of the frame, or 'offline' if there is no answer. */
+async function sendFile(file, onProgress) {
+  const query = '?' + new URLSearchParams({
+    name: file.name, size: file.size, modified: file.lastModified,
+  });
+  try {
+    const check = await request('/check' + query);
+    if (check !== 'ok') return check;
+    return await request('/files' + query, file, onProgress);
+  } catch (_) {
+    return 'offline';
+  }
+}
+
+function request(path, body, onProgress) {
+  return new Promise((resolve, reject) => {
+    // Unlike fetch, this tells how much of a large video has been sent
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', base + path);
+    if (onProgress) xhr.upload.onprogress = event => onProgress(event.loaded);
+    if (!body) xhr.timeout = 15000;
+    xhr.onload = () => {
+      try {
+        resolve(JSON.parse(xhr.responseText).result);
+      } catch (_) {
+        reject(); // The frame shows a new code by now
+      }
+    };
+    xhr.onerror = xhr.ontimeout = xhr.onabort = reject;
+    xhr.send(body);
+  });
+}
+</script>
+</body>
+</html>

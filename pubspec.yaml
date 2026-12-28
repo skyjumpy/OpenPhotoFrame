@@ -38,6 +38,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   dio: ^5.9.0
+  crypto: ^3.0.6
   webdav_client: ^1.2.2
   path_provider: ^2.1.5
   wakelock_plus: ^1.4.0
@@ -53,6 +54,7 @@ dependencies:
   http: ^1.2.0
   intl: ^0.20.2
   video_player: ^2.11.1
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
@@ -105,6 +107,7 @@ flutter:
     - assets/fonts/Courgette-OFL.txt
     - assets/fonts/Playwrite-OFL.txt
     - assets/fonts/RougeScript-OFL.txt
+    - assets/upload.html
 
   fonts:
     - family: RougeScript

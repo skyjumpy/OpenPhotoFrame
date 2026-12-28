@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/photo_fit.dart';
 import '../models/photo_info_font.dart';
+import '../models/photo_order.dart';
 
 abstract class ConfigProvider extends ChangeNotifier {
   Future<void> load();
@@ -19,11 +20,19 @@ abstract class ConfigProvider extends ChangeNotifier {
   int get transitionDurationMs; // Fade transition duration
   set transitionDurationMs(int value);
 
+  PhotoOrder get photoOrder; // Order in which the photos are shown
+  set photoOrder(PhotoOrder value);
+
+  bool get photoOrderReversed; // Newest first, or Z to A
+  set photoOrderReversed(bool value);
+
   bool get blurBorders; // Blur borders outside image
   set blurBorders(bool value);
 
   bool get fillLandscapePhotos; // Landscape photos fill the screen (cropped)
   set fillLandscapePhotos(bool value);
+  bool get pairPortraitPhotos; // Two portrait photos side by side
+  set pairPortraitPhotos(bool value);
 
   /// The choice made for a single photo, or null if it follows the setting.
   PhotoFit? getPhotoFit(String path);

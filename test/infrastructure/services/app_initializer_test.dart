@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/interfaces/config_provider.dart';
 import 'package:open_photo_frame/domain/models/photo_fit.dart';
 import 'package:open_photo_frame/domain/models/photo_info_font.dart';
+import 'package:open_photo_frame/domain/models/photo_order.dart';
 import 'package:open_photo_frame/infrastructure/services/android_runtime_settings_sync.dart';
 import 'package:open_photo_frame/infrastructure/services/app_initializer.dart';
 import 'package:open_photo_frame/infrastructure/services/json_config_service.dart';
@@ -54,10 +55,28 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set fillLandscapePhotos(bool value) {}
 
   @override
+  bool get pairPortraitPhotos => false;
+
+  @override
+  set pairPortraitPhotos(bool value) {}
+
+  @override
   PhotoFit? getPhotoFit(String path) => null;
 
   @override
   void setPhotoFit(String path, PhotoFit? value) {}
+
+  @override
+  PhotoOrder get photoOrder => PhotoOrder.shuffle;
+
+  @override
+  set photoOrder(PhotoOrder value) {}
+
+  @override
+  bool get photoOrderReversed => false;
+
+  @override
+  set photoOrderReversed(bool value) {}
 
   @override
   bool get blurBorders => true;

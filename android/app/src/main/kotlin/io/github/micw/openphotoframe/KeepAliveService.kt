@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 
@@ -77,6 +78,13 @@ class KeepAliveService : Service() {
      * This is called after the service restarts following an OOM kill.
      */
     private fun ensureMainActivityIsRunning() {
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!powerManager.isInteractive && MainActivity.isCreated) {
+            // The slideshow is only hidden because the screen is off at night.
+            // Starting it again would turn the screen on (turnScreenOn).
+            Log.d(TAG, "Screen is off and MainActivity exists, leaving it alone")
+            return
+        }
         if (!isMainActivityRunning()) {
             Log.w(TAG, "MainActivity is not running, restarting it")
             startMainActivity()

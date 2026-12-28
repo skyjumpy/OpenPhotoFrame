@@ -242,6 +242,90 @@ abstract class AppLocalizations {
   /// **'Transition time'**
   String get transitionDuration;
 
+  /// No description provided for @photoOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo order'**
+  String get photoOrder;
+
+  /// No description provided for @photoOrderShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get photoOrderShuffle;
+
+  /// No description provided for @photoOrderShuffleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every photo comes once before any repeats, newer ones usually earlier'**
+  String get photoOrderShuffleSubtitle;
+
+  /// No description provided for @photoOrderDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date taken'**
+  String get photoOrderDate;
+
+  /// No description provided for @photoOrderDateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a date taken, the one in the file name counts, or else that of the file'**
+  String get photoOrderDateSubtitle;
+
+  /// No description provided for @photoOrderName.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get photoOrderName;
+
+  /// No description provided for @photoOrderNameSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers are in order: IMG_2 comes before IMG_10'**
+  String get photoOrderNameSubtitle;
+
+  /// No description provided for @photoOrderPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get photoOrderPlace;
+
+  /// No description provided for @photoOrderPlaceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos from the same place come together, those without a place come last'**
+  String get photoOrderPlaceSubtitle;
+
+  /// No description provided for @photoOrderStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with'**
+  String get photoOrderStart;
+
+  /// No description provided for @photoOrderOldestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest'**
+  String get photoOrderOldestFirst;
+
+  /// No description provided for @photoOrderNewestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get photoOrderNewestFirst;
+
+  /// No description provided for @photoOrderAToZ.
+  ///
+  /// In en, this message translates to:
+  /// **'A to Z'**
+  String get photoOrderAToZ;
+
+  /// No description provided for @photoOrderZToA.
+  ///
+  /// In en, this message translates to:
+  /// **'Z to A'**
+  String get photoOrderZToA;
+
   /// No description provided for @showNewPhotosFirst.
   ///
   /// In en, this message translates to:
@@ -251,7 +335,7 @@ abstract class AppLocalizations {
   /// No description provided for @showNewPhotosFirstSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Newly arrived photos come first, then the random order continues'**
+  /// **'Newly arrived photos come first, then the chosen order continues'**
   String get showNewPhotosFirstSubtitle;
 
   /// No description provided for @newPhotoDuration.
@@ -271,6 +355,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only'**
   String get fillLandscapePhotosSubtitle;
+
+  /// No description provided for @pairPortraitPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait photos in pairs'**
+  String get pairPortraitPhotos;
+
+  /// No description provided for @pairPortraitPhotosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows two portrait photos side by side'**
+  String get pairPortraitPhotosSubtitle;
 
   /// No description provided for @fillScreen.
   ///
@@ -911,7 +1007,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoUpdateSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Check GitHub for new versions and install them'**
+  /// **'Search GitHub for new versions regularly and offer them'**
   String get autoUpdateSubtitle;
 
   /// No description provided for @autoUpdateFdroidNote.
@@ -931,12 +1027,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device Owner detected: updates can be installed silently in the background.'**
   String get autoUpdateSilentSubtitle;
-
-  /// No description provided for @autoUpdatePromptNote.
-  ///
-  /// In en, this message translates to:
-  /// **'When an update is available, you\'ll be asked before it is installed.'**
-  String get autoUpdatePromptNote;
 
   /// No description provided for @autoUpdateCheckNow.
   ///
@@ -979,6 +1069,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download & install'**
   String get updateDownloadInstall;
+
+  /// No description provided for @versionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String versionLabel(String version);
+
+  /// No description provided for @testVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Test versions'**
+  String get testVersions;
+
+  /// No description provided for @testVersionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try out changes that are not part of the app yet'**
+  String get testVersionsSubtitle;
+
+  /// No description provided for @testVersionsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no newer test versions right now.'**
+  String get testVersionsNone;
+
+  /// No description provided for @testVersionsExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'These versions may still contain bugs. The next normal version replaces them.'**
+  String get testVersionsExplanation;
+
+  /// No description provided for @testVersionChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get testVersionChoose;
+
+  /// No description provided for @updateSearchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not search for updates. Is the frame online?'**
+  String get updateSearchFailed;
+
+  /// No description provided for @updateRestartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Android may ask you once more. The slideshow starts again after the update.'**
+  String get updateRestartNote;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the download…'**
+  String get updateChecking;
+
+  /// No description provided for @updateWaitingForAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm Android\'s question.'**
+  String get updateWaitingForAndroid;
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing. The app will restart in a moment…'**
+  String get updateInstalling;
+
+  /// No description provided for @updateInstallAsRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Install as root'**
+  String get updateInstallAsRoot;
+
+  /// No description provided for @updateRootNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If Android\'s question doesn\'t show up or doesn\'t work, this rooted device can install the update without it.'**
+  String get updateRootNote;
+
+  /// No description provided for @updateTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get updateTryAgain;
+
+  /// No description provided for @updateClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get updateClose;
+
+  /// No description provided for @updateProblemDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The download did not work. Please try again later.'**
+  String get updateProblemDownload;
+
+  /// No description provided for @updateProblemDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file is damaged and was not installed.'**
+  String get updateProblemDamaged;
+
+  /// No description provided for @updateProblemWrongApp.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file is a different app and was not installed.'**
+  String get updateProblemWrongApp;
+
+  /// No description provided for @updateProblemWrongSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file was not signed by the maker of this app and was not installed.'**
+  String get updateProblemWrongSignature;
+
+  /// No description provided for @updateProblemNotNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded version is not newer than the installed one.'**
+  String get updateProblemNotNewer;
+
+  /// No description provided for @updateProblemCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The update was not installed because Android\'s question was not confirmed.'**
+  String get updateProblemCancelled;
+
+  /// No description provided for @updateProblemInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Android could not install the update.'**
+  String get updateProblemInstall;
 
   /// No description provided for @keepAliveDialogTitle.
   ///
@@ -1129,6 +1351,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The photo could not be deleted. The app may not be allowed to change files in this folder.'**
   String get deletePhotoFailed;
+
+  /// No description provided for @addPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get addPhotos;
+
+  /// No description provided for @addPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send photos from a phone'**
+  String get addPhotosTitle;
+
+  /// No description provided for @addPhotosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR code and choose photos, without an app or an account'**
+  String get addPhotosSubtitle;
+
+  /// No description provided for @addPhotosShowCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR code'**
+  String get addPhotosShowCode;
+
+  /// No description provided for @addPhotosStepWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the phone to the same Wi-Fi as this frame.'**
+  String get addPhotosStepWifi;
+
+  /// No description provided for @addPhotosStepScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the phone\'s camera at the code and open the link.'**
+  String get addPhotosStepScan;
+
+  /// No description provided for @addPhotosStepChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photos and videos on the phone.'**
+  String get addPhotosStepChoose;
+
+  /// No description provided for @addPhotosReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving…'**
+  String get addPhotosReceiving;
+
+  /// No description provided for @addPhotosSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new file has arrived} other{{count} new files have arrived}}'**
+  String addPhotosSaved(int count);
+
+  /// No description provided for @addPhotosDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 was already here} other{{count} were already here}}'**
+  String addPhotosDuplicates(int count);
+
+  /// No description provided for @addPhotosNoWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'The frame is not connected to Wi-Fi. The code appears here as soon as it is.'**
+  String get addPhotosNoWifi;
+
+  /// No description provided for @addPhotosNotWritable.
+  ///
+  /// In en, this message translates to:
+  /// **'The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage.'**
+  String get addPhotosNotWritable;
 }
 
 class _AppLocalizationsDelegate

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../domain/models/photo_fit.dart';
+import '../../domain/models/photo_pair.dart';
 import 'photo_slide.dart';
 
 /// Touch layer of the slideshow, including zoom.
@@ -17,7 +18,10 @@ import 'photo_slide.dart';
 /// After [idleTimeout] without a touch the photo zooms out by itself, so an
 /// unattended frame always returns to the slideshow.
 ///
-/// Invisible until zoomed. While zoomed it draws [photo] on black above
+/// With a [partner] on the right half of the screen, zoom and long press act on
+/// the photo that was touched.
+///
+/// Invisible until zoomed. While zoomed it draws the photo on black above
 /// everything else, so the (expensive) blurred slides stay untouched.
 class PhotoZoomLayer extends StatefulWidget {
   const PhotoZoomLayer({
@@ -31,28 +35,37 @@ class PhotoZoomLayer extends StatefulWidget {
     required this.onZoomStart,
     required this.onZoomEnd,
     this.fit = PhotoFit.whole,
+    this.partner,
+    this.partnerFit = PhotoFit.whole,
     this.idleTimeout = const Duration(minutes: 1),
   });
 
   final PhotoEntry photo;
 
-  /// Screen size in physical pixels, as used for the slides.
+  /// The size a photo is decoded for in physical pixels, as used for the
+  /// slides: the screen, or its half if there is a [partner].
   final Size screenSize;
 
   /// How the slide shows [photo]. The cropped parts of a photo that fills the
   /// screen can be reached by zooming in and dragging.
   final PhotoFit fit;
 
+  /// Shown on the right half of the screen, while [photo] is on the left one.
+  final PhotoEntry? partner;
+  final PhotoFit partnerFit;
+
   final VoidCallback onNext;
   final VoidCallback onPrevious;
   final VoidCallback onOpenSettings;
-  final VoidCallback onLongPress;
+
+  /// Called with the photo under the finger.
+  final ValueChanged<PhotoEntry> onLongPress;
 
   /// Called when the photo leaves its normal size.
   final VoidCallback onZoomStart;
 
   /// Called when the photo is back at its normal size. May be called during
-  /// build (if [photo] changes while zoomed), so it must not call setState.
+  /// build (if the photos change while zoomed), so it must not call setState.
   final VoidCallback onZoomEnd;
 
   final Duration idleTimeout;
@@ -78,8 +91,8 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
 
   late final AnimationController _animation;
 
-  // A point p of the photo (relative to the screen center) is shown at
-  // p * _scale + _offset.
+  // A point p of the photo (relative to its center) is shown at
+  // p * _scale + _offset (relative to the screen center).
   bool _isZoomed = false;
   double _scale = 1.0;
   Offset _offset = Offset.zero;
@@ -88,6 +101,9 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
   Tween<Offset> _offsetTween = Tween(begin: Offset.zero, end: Offset.zero);
 
   Size _viewport = Size.zero;
+
+  // Which photo of a pair is zoomed
+  bool _isPartnerZoomed = false;
 
   // Current gesture
   int _pointerCount = 0;
@@ -129,7 +145,8 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
   @override
   void didUpdateWidget(PhotoZoomLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.photo.file.path != widget.photo.file.path) {
+    if (oldWidget.photo.file.path != widget.photo.file.path ||
+        oldWidget.partner?.file.path != widget.partner?.file.path) {
       // Fingers still on the screen must not zoom the new photo
       _ignoreGesture = _pointerCount > 0;
       _endZoom();
@@ -146,11 +163,36 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
 
   // --- Zoom state ---
 
-  void _startZoom() {
+  /// The photo that is zoomed.
+  PhotoEntry get _photo => _isPartnerZoomed ? widget.partner! : widget.photo;
+
+  PhotoFit get _fit => _isPartnerZoomed ? widget.partnerFit : widget.fit;
+
+  bool _isOnPartner(Offset position) =>
+      widget.partner != null && position.dx > _viewport.width / 2;
+
+  double get _pairGap => photoPairGap / MediaQuery.devicePixelRatioOf(context);
+
+  /// The part of the screen the photo has at its normal size.
+  Size get _cell => widget.partner == null
+      ? _viewport
+      : Size((_viewport.width - _pairGap) / 2, _viewport.height);
+
+  /// Where the photo is at its normal size, relative to the screen center.
+  Offset get _homeOffset {
+    if (widget.partner == null) return Offset.zero;
+    final distance = (_viewport.width + _pairGap) / 4;
+    return Offset(_isPartnerZoomed ? distance : -distance, 0);
+  }
+
+  /// Starts to zoom the photo at [position].
+  void _startZoom(Offset position) {
     if (_isZoomed) return;
     _isZoomed = true;
+    _isPartnerZoomed = _isOnPartner(position);
+    _offset = _homeOffset;
     _imageStream = PhotoSlide.createOptimizedProvider(
-      widget.photo.file,
+      _photo.file,
       widget.screenSize,
     ).resolve(ImageConfiguration.empty)
       ..addListener(_imageListener);
@@ -163,6 +205,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
     _animation.stop();
     _idleTimer?.cancel();
     _isZoomed = false;
+    _isPartnerZoomed = false;
     _scale = 1.0;
     _offset = Offset.zero;
     _releaseImages();
@@ -187,27 +230,31 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
     );
     if (size <= longestSide * 1.2) return; // Slide image is as good already
     setState(() {
-      _detailImage = PhotoSlide.createProvider(widget.photo.file, size);
+      _detailImage = PhotoSlide.createProvider(_photo.file, size);
     });
   }
 
-  /// Size of the whole photo at its normal scale, including the parts outside
-  /// the screen if it fills the screen.
+  /// Size of the whole photo at its normal scale, including the cropped parts
+  /// if it fills the screen or its half.
   Size get _photoSize {
     final aspectRatio = _aspectRatio;
-    if (aspectRatio == null || _viewport.isEmpty) return _viewport;
-    final isWiderThanScreen = aspectRatio > _viewport.aspectRatio;
-    final fitsWidth = isWiderThanScreen == (widget.fit == PhotoFit.whole);
+    final cell = _cell;
+    if (aspectRatio == null || cell.isEmpty) return cell;
+    final isWiderThanCell = aspectRatio > cell.aspectRatio;
+    final fitsWidth = isWiderThanCell == (_fit == PhotoFit.whole);
     return fitsWidth
-        ? Size(_viewport.width, _viewport.width / aspectRatio)
-        : Size(_viewport.height * aspectRatio, _viewport.height);
+        ? Size(cell.width, cell.width / aspectRatio)
+        : Size(cell.height * aspectRatio, cell.height);
   }
 
   /// Keeps the photo on screen: no empty border where it is larger than the
-  /// screen, centered where it is smaller.
+  /// screen, centered where it is smaller. The photos of a pair start beside
+  /// the center, so they only move there as they grow.
   Offset _clampOffset(Offset offset, double scale) {
     final photoSize = _photoSize;
-    final maxX = math.max(0.0, (photoSize.width * scale - _viewport.width) / 2);
+    final spareX = (photoSize.width * scale - _viewport.width) / 2;
+    final maxX =
+        widget.partner == null ? math.max(0.0, spareX) : spareX.abs();
     final maxY =
         math.max(0.0, (photoSize.height * scale - _viewport.height) / 2);
     return Offset(
@@ -234,21 +281,22 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
   }
 
   void _zoomIn(Offset position) {
-    _startZoom();
+    _startZoom(position);
     _restartIdleTimer();
     const scale = PhotoZoomLayer.doubleTapScale;
     // Keep the tapped point under the finger
-    final fromCenter = position - _viewport.center(Offset.zero);
+    final home = _homeOffset;
+    final fromCenter = position - _viewport.center(Offset.zero) - home;
     _animateTo(
       scale,
-      _clampOffset(fromCenter * (1 - scale), scale),
+      _clampOffset(home + fromCenter * (1 - scale), scale),
       onDone: _loadDetailImage,
     );
   }
 
   void _zoomOut() {
     if (!_isZoomed) return;
-    _animateTo(1.0, Offset.zero, onDone: () => setState(_endZoom));
+    _animateTo(1.0, _homeOffset, onDone: () => setState(_endZoom));
   }
 
   // --- Touch handling ---
@@ -303,7 +351,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
       // A single finger is a swipe, and pinching in does nothing at this size
       if (details.pointerCount < 2 || details.scale <= 1.0) return;
       if (widget.photo.isVideo) return;
-      _startZoom();
+      _startZoom(details.localFocalPoint);
     }
     final center = _viewport.center(Offset.zero);
     final newScale = (_scale * details.scale / _lastGestureScale)
@@ -382,6 +430,9 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
     );
   }
 
+  Offset _toLocal(Offset globalPosition) =>
+      (context.findRenderObject()! as RenderBox).globalToLocal(globalPosition);
+
   Widget _buildTapZone(int flex, VoidCallback onTap, {required bool doubleTap}) {
     return Expanded(
       flex: flex,
@@ -390,12 +441,17 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
         onTap: () => _onTap(onTap),
         // Off with two fingers down, or holding them still before a pinch
         // would count as a long press
-        onLongPress: _isZoomed || _pointerCount > 1 ? null : widget.onLongPress,
+        onLongPressStart: _isZoomed || _pointerCount > 1
+            ? null
+            : (details) {
+                final position = _toLocal(details.globalPosition);
+                widget.onLongPress(
+                  _isOnPartner(position) ? widget.partner! : widget.photo,
+                );
+              },
         onDoubleTapDown: doubleTap
-            ? (details) {
-                final box = context.findRenderObject()! as RenderBox;
-                _doubleTapPosition = box.globalToLocal(details.globalPosition);
-              }
+            ? (details) =>
+                  _doubleTapPosition = _toLocal(details.globalPosition)
             : null,
         onDoubleTap: doubleTap ? _onDoubleTap : null,
       ),
@@ -423,7 +479,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
               children: [
                 Image(
                   image: PhotoSlide.createOptimizedProvider(
-                    widget.photo.file,
+                    _photo.file,
                     widget.screenSize,
                   ),
                   fit: BoxFit.contain,

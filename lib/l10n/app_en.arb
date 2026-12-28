@@ -50,11 +50,27 @@
   "sectionSlideshow": "Slideshow",
   "slideDuration": "Time per photo",
   "transitionDuration": "Transition time",
+  "photoOrder": "Photo order",
+  "photoOrderShuffle": "Random",
+  "photoOrderShuffleSubtitle": "Every photo comes once before any repeats, newer ones usually earlier",
+  "photoOrderDate": "Date taken",
+  "photoOrderDateSubtitle": "Without a date taken, the one in the file name counts, or else that of the file",
+  "photoOrderName": "File name",
+  "photoOrderNameSubtitle": "Numbers are in order: IMG_2 comes before IMG_10",
+  "photoOrderPlace": "Place",
+  "photoOrderPlaceSubtitle": "Photos from the same place come together, those without a place come last",
+  "photoOrderStart": "Start with",
+  "photoOrderOldestFirst": "Oldest",
+  "photoOrderNewestFirst": "Newest",
+  "photoOrderAToZ": "A to Z",
+  "photoOrderZToA": "Z to A",
   "showNewPhotosFirst": "Show new photos right away",
-  "showNewPhotosFirstSubtitle": "Newly arrived photos come first, then the random order continues",
+  "showNewPhotosFirstSubtitle": "Newly arrived photos come first, then the chosen order continues",
   "newPhotoDuration": "Show each new photo for",
   "fillLandscapePhotos": "Fill the screen with landscape photos",
   "fillLandscapePhotosSubtitle": "Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only",
+  "pairPortraitPhotos": "Portrait photos in pairs",
+  "pairPortraitPhotosSubtitle": "Shows two portrait photos side by side",
   "fillScreen": "Fill the screen",
   "showWholePhoto": "Show the whole photo",
   "blurBorders": "Blur borders",
@@ -240,11 +256,10 @@
   "notificationPermissionRequired": "Notification permission is required for Keep App Running",
 
   "autoUpdateTitle": "Automatic updates",
-  "autoUpdateSubtitle": "Check GitHub for new versions and install them",
+  "autoUpdateSubtitle": "Search GitHub for new versions regularly and offer them",
   "autoUpdateFdroidNote": "Only for installs from GitHub. If you installed via F-Droid, leave this off and update through F-Droid.",
   "autoUpdateSilentTitle": "Install without confirmation",
   "autoUpdateSilentSubtitle": "Device Owner detected: updates can be installed silently in the background.",
-  "autoUpdatePromptNote": "When an update is available, you'll be asked before it is installed.",
   "autoUpdateCheckNow": "Check now",
   "autoUpdateUpToDate": "You're up to date.",
   "updateAvailableTitle": "Update available",
@@ -259,6 +274,35 @@
   "updateDownloading": "Downloading…",
   "updateSkip": "Skip",
   "updateDownloadInstall": "Download & install",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "testVersions": "Test versions",
+  "testVersionsSubtitle": "Try out changes that are not part of the app yet",
+  "testVersionsNone": "There are no newer test versions right now.",
+  "testVersionsExplanation": "These versions may still contain bugs. The next normal version replaces them.",
+  "testVersionChoose": "Choose",
+  "updateSearchFailed": "Could not search for updates. Is the frame online?",
+  "updateRestartNote": "Android may ask you once more. The slideshow starts again after the update.",
+  "updateChecking": "Checking the download…",
+  "updateWaitingForAndroid": "Please confirm Android's question.",
+  "updateInstalling": "Installing. The app will restart in a moment…",
+  "updateInstallAsRoot": "Install as root",
+  "updateRootNote": "If Android's question doesn't show up or doesn't work, this rooted device can install the update without it.",
+  "updateTryAgain": "Try again",
+  "updateClose": "Close",
+  "updateProblemDownload": "The download did not work. Please try again later.",
+  "updateProblemDamaged": "The downloaded file is damaged and was not installed.",
+  "updateProblemWrongApp": "The downloaded file is a different app and was not installed.",
+  "updateProblemWrongSignature": "The downloaded file was not signed by the maker of this app and was not installed.",
+  "updateProblemNotNewer": "The downloaded version is not newer than the installed one.",
+  "updateProblemCancelled": "The update was not installed because Android's question was not confirmed.",
+  "updateProblemInstall": "Android could not install the update.",
   
   "keepAliveDialogTitle": "Keep App Running",
   "keepAliveWhatDoes": "What does this do?",
@@ -295,5 +339,32 @@
   "deletePhotoTitle": "Delete this photo?",
   "deletePhotoText": "It is removed from this frame for good. If the folder is synchronized, for example with Syncthing, it also disappears from the other devices.",
   "deletePhotoConfirm": "Delete",
-  "deletePhotoFailed": "The photo could not be deleted. The app may not be allowed to change files in this folder."
+  "deletePhotoFailed": "The photo could not be deleted. The app may not be allowed to change files in this folder.",
+  
+  "addPhotos": "Add photos",
+  "addPhotosTitle": "Send photos from a phone",
+  "addPhotosSubtitle": "Scan a QR code and choose photos, without an app or an account",
+  "addPhotosShowCode": "Show QR code",
+  "addPhotosStepWifi": "Connect the phone to the same Wi-Fi as this frame.",
+  "addPhotosStepScan": "Point the phone's camera at the code and open the link.",
+  "addPhotosStepChoose": "Choose photos and videos on the phone.",
+  "addPhotosReceiving": "Receiving…",
+  "addPhotosSaved": "{count, plural, =1{1 new file has arrived} other{{count} new files have arrived}}",
+  "@addPhotosSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPhotosDuplicates": "{count, plural, =1{1 was already here} other{{count} were already here}}",
+  "@addPhotosDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPhotosNoWifi": "The frame is not connected to Wi-Fi. The code appears here as soon as it is.",
+  "addPhotosNotWritable": "The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage."
 }
