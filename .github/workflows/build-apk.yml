@@ -70,48 +70,40 @@ jobs:
           storeFile=/tmp/keystore.p12
           EOF
 
+      # The app shows this version in its settings. Test builds get the run
+      # number, so that every one of them can be told apart.
+      - name: Choose version
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //' | sed 's/+.*//')
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            VERSION="${VERSION}-dev.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "VERSION=${VERSION}" >> $GITHUB_ENV
+
       - name: Build Release APK
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --build-name "$VERSION"
 
       - name: Build Debug APK (dev builds only)
         if: github.ref == 'refs/heads/master'
-        run: flutter build apk --debug
+        run: flutter build apk --debug --build-name "$VERSION"
 
       - name: Rename APKs
         run: |
-          VERSION=$(grep 'version:' pubspec.yaml | sed 's/version: //' | sed 's/+.*//')
           APK_DIR="build/app/outputs/flutter-apk"
-          
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            # Tag build: use clean version
-            for abi in arm64-v8a armeabi-v7a x86_64; do
-              if [[ -f "${APK_DIR}/app-${abi}-release.apk" ]]; then
-                mv "${APK_DIR}/app-${abi}-release.apk" "${APK_DIR}/OpenPhotoFrame-${VERSION}-${abi}.apk"
-              fi
-            done
-            echo "APK_PATTERN=OpenPhotoFrame-${VERSION}-*.apk" >> $GITHUB_ENV
-          else
-            # Branch build: add -dev and commit count
-            COMMIT_COUNT=$(printf "%04d" $(git rev-list --count HEAD))
-            for abi in arm64-v8a armeabi-v7a x86_64; do
-              if [[ -f "${APK_DIR}/app-${abi}-release.apk" ]]; then
-                mv "${APK_DIR}/app-${abi}-release.apk" "${APK_DIR}/OpenPhotoFrame-${VERSION}-dev-${COMMIT_COUNT}-${abi}.apk"
-              fi
-            done
-            # Rename debug APK
-            if [[ -f "${APK_DIR}/app-debug.apk" ]]; then
-              mv "${APK_DIR}/app-debug.apk" "${APK_DIR}/OpenPhotoFrame-${VERSION}-dev-${COMMIT_COUNT}-debug.apk"
-            fi
-            echo "APK_PATTERN=OpenPhotoFrame-${VERSION}-dev-${COMMIT_COUNT}-*.apk" >> $GITHUB_ENV
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            mv "${APK_DIR}/app-${abi}-release.apk" "${APK_DIR}/OpenPhotoFrame-${VERSION}-${abi}.apk"
+          done
+          if [[ -f "${APK_DIR}/app-debug.apk" ]]; then
+            mv "${APK_DIR}/app-debug.apk" "${APK_DIR}/OpenPhotoFrame-${VERSION}-debug.apk"
           fi
-          echo "VERSION=${VERSION}" >> $GITHUB_ENV
+          echo "APK_PATTERN=OpenPhotoFrame-${VERSION}-*.apk" >> $GITHUB_ENV
           echo "APK_DIR=${APK_DIR}" >> $GITHUB_ENV
 
       - name: Offer APK for download (pull requests and manual runs)
         if: env.SIGNED == 'true' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@v4
         with:
-          name: OpenPhotoFrame-armeabi-v7a
+          name: OpenPhotoFrame-${{ env.VERSION }}-armeabi-v7a
           path: build/app/outputs/flutter-apk/OpenPhotoFrame-*-armeabi-v7a.apk
           if-no-files-found: error
 
