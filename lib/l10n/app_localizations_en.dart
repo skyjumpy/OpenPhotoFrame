@@ -87,11 +87,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transitionDuration => 'Transition time';
 
   @override
+  String get photoOrder => 'Photo order';
+
+  @override
+  String get photoOrderShuffle => 'Random';
+
+  @override
+  String get photoOrderShuffleSubtitle =>
+      'Every photo comes once before any repeats, newer ones usually earlier';
+
+  @override
+  String get photoOrderDate => 'Date taken';
+
+  @override
+  String get photoOrderDateSubtitle =>
+      'Without a date taken, the one in the file name counts, or else that of the file';
+
+  @override
+  String get photoOrderName => 'File name';
+
+  @override
+  String get photoOrderNameSubtitle =>
+      'Numbers are in order: IMG_2 comes before IMG_10';
+
+  @override
+  String get photoOrderPlace => 'Place';
+
+  @override
+  String get photoOrderPlaceSubtitle =>
+      'Photos from the same place come together, those without a place come last';
+
+  @override
+  String get photoOrderStart => 'Start with';
+
+  @override
+  String get photoOrderOldestFirst => 'Oldest';
+
+  @override
+  String get photoOrderNewestFirst => 'Newest';
+
+  @override
+  String get photoOrderAToZ => 'A to Z';
+
+  @override
+  String get photoOrderZToA => 'Z to A';
+
+  @override
   String get showNewPhotosFirst => 'Show new photos right away';
 
   @override
   String get showNewPhotosFirstSubtitle =>
-      'Newly arrived photos come first, then the random order continues';
+      'Newly arrived photos come first, then the chosen order continues';
 
   @override
   String get newPhotoDuration => 'Show each new photo for';

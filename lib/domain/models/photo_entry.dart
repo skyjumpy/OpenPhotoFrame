@@ -33,7 +33,7 @@ class PhotoEntry {
   /// Returns true if EXIF data has been loaded (or attempted to load)
   bool get exifLoaded => _exifLoaded;
   
-  /// Original capture date from EXIF (DateTimeOriginal)
+  /// Original capture date from EXIF (DateTimeOriginal), or from the file name
   DateTime? get captureDate => _captureDate;
   
   /// GPS latitude

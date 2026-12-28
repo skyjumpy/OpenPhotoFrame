@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/photo_fit.dart';
+import '../models/photo_order.dart';
 
 abstract class ConfigProvider extends ChangeNotifier {
   Future<void> load();
@@ -17,6 +18,12 @@ abstract class ConfigProvider extends ChangeNotifier {
   
   int get transitionDurationMs; // Fade transition duration
   set transitionDurationMs(int value);
+
+  PhotoOrder get photoOrder; // Order in which the photos are shown
+  set photoOrder(PhotoOrder value);
+
+  bool get photoOrderReversed; // Newest first, or Z to A
+  set photoOrderReversed(bool value);
 
   bool get blurBorders; // Blur borders outside image
   set blurBorders(bool value);
