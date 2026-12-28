@@ -97,6 +97,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get newPhotoDuration => 'Neue Fotos zeigen für je';
 
   @override
+  String get fillLandscapePhotos => 'Querformat-Fotos bildschirmfüllend';
+
+  @override
+  String get fillLandscapePhotosSubtitle =>
+      'Schneidet die Ränder gleichmäßig ab. Zum Ändern bei einem einzelnen Foto den Finger darauf halten';
+
+  @override
+  String get fillScreen => 'Bildschirm füllen';
+
+  @override
+  String get showWholePhoto => 'Ganzes Foto zeigen';
+
+  @override
   String get blurBorders => 'Rand unscharf';
 
   @override

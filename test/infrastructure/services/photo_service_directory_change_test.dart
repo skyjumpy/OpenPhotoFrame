@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/interfaces/config_provider.dart';
+import 'package:open_photo_frame/domain/models/photo_fit.dart';
 import 'package:open_photo_frame/domain/interfaces/metadata_provider.dart';
 import 'package:open_photo_frame/domain/interfaces/playlist_strategy.dart';
 import 'package:open_photo_frame/domain/interfaces/storage_provider.dart';
@@ -84,6 +85,18 @@ class MockConfigProvider extends ChangeNotifier implements ConfigProvider {
   int get transitionDurationMs => 2000;
   @override
   set transitionDurationMs(int value) {}
+
+  @override
+  bool get fillLandscapePhotos => false;
+
+  @override
+  set fillLandscapePhotos(bool value) {}
+
+  @override
+  PhotoFit? getPhotoFit(String path) => null;
+
+  @override
+  void setPhotoFit(String path, PhotoFit? value) {}
 
   @override
   bool get blurBorders => true;

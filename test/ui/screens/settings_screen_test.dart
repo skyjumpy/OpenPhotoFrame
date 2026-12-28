@@ -59,6 +59,16 @@ void main() {
     expect(config.slideDurationSeconds, 420);
   });
 
+  testWidgets('filling the screen with landscape photos is off until chosen',
+      (tester) async {
+    final config = MemoryConfig();
+    await openSettings(tester, config);
+
+    expect(config.fillLandscapePhotos, isFalse);
+    await tap(tester, find.text('Fill the screen with landscape photos'));
+    expect(config.fillLandscapePhotos, isTrue);
+  });
+
   testWidgets('settings for new photos are saved', (tester) async {
     final config = MemoryConfig();
     await openSettings(tester, config);

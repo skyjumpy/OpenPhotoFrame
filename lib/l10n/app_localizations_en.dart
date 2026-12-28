@@ -97,6 +97,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newPhotoDuration => 'Show each new photo for';
 
   @override
+  String get fillLandscapePhotos => 'Fill the screen with landscape photos';
+
+  @override
+  String get fillLandscapePhotosSubtitle =>
+      'Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only';
+
+  @override
+  String get fillScreen => 'Fill the screen';
+
+  @override
+  String get showWholePhoto => 'Show the whole photo';
+
+  @override
   String get blurBorders => 'Blur borders';
 
   @override

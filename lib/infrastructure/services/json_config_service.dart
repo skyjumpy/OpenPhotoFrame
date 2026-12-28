@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../domain/interfaces/config_provider.dart';
+import '../../domain/models/photo_fit.dart';
 
 enum ConfigLoadState {
   clean,
@@ -268,6 +269,32 @@ class JsonConfigService extends ConfigProvider {
     _config['blur_borders'] = value;
   }
 
+  @override
+  bool get fillLandscapePhotos => _config['fill_landscape_photos'] ?? false;
+
+  @override
+  set fillLandscapePhotos(bool value) {
+    _config['fill_landscape_photos'] = value;
+  }
+
+  @override
+  PhotoFit? getPhotoFit(String path) {
+    final fits = _config['photo_fits'] as Map<String, dynamic>?;
+    return PhotoFit.values.asNameMap()[fits?[path]];
+  }
+
+  @override
+  void setPhotoFit(String path, PhotoFit? value) {
+    final fits = Map<String, dynamic>.from(_config['photo_fits'] ?? {});
+    // Forget photos that were deleted since the last choice
+    fits.removeWhere((other, _) => !File(other).existsSync());
+    if (value == null) {
+      fits.remove(path);
+    } else {
+      fits[path] = value.name;
+    }
+    _config['photo_fits'] = fits;
+  }
 
   // Sync settings
   @override

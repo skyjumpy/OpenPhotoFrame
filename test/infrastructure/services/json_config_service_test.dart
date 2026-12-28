@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_photo_frame/domain/models/photo_fit.dart';
 import 'package:open_photo_frame/infrastructure/services/json_config_service.dart';
 
 void main() {
@@ -47,6 +48,32 @@ void main() {
 
   File configFile() => File('${configDirectory().path}/config.json');
   File backupFile() => File('${configFile().path}.bak');
+
+  test('the choice for a single photo survives a restart until the photo is '
+      'deleted', () async {
+    final first = File('${tempDir.path}/Ausflug 1.jpg')..createSync();
+    final second = File('${tempDir.path}/second.jpg')..createSync();
+
+    var service = createService();
+    await service.load();
+    expect(service.fillLandscapePhotos, isFalse);
+    expect(service.getPhotoFit(first.path), isNull);
+    service.fillLandscapePhotos = true;
+    service.setPhotoFit(first.path, PhotoFit.whole);
+    service.setPhotoFit(second.path, PhotoFit.fill);
+    await service.save();
+
+    service = createService();
+    await service.load();
+    expect(service.fillLandscapePhotos, isTrue);
+    expect(service.getPhotoFit(first.path), PhotoFit.whole);
+    expect(service.getPhotoFit(second.path), PhotoFit.fill);
+
+    first.deleteSync();
+    service.setPhotoFit(second.path, null);
+    expect(service.getPhotoFit(first.path), isNull);
+    expect(service.getPhotoFit(second.path), isNull);
+  });
 
   test('load falls back to backup when config is unreadable', () async {
     await configDirectory().create(recursive: true);

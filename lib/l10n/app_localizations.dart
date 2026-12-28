@@ -260,6 +260,30 @@ abstract class AppLocalizations {
   /// **'Show each new photo for'**
   String get newPhotoDuration;
 
+  /// No description provided for @fillLandscapePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the screen with landscape photos'**
+  String get fillLandscapePhotos;
+
+  /// No description provided for @fillLandscapePhotosSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only'**
+  String get fillLandscapePhotosSubtitle;
+
+  /// No description provided for @fillScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the screen'**
+  String get fillScreen;
+
+  /// No description provided for @showWholePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the whole photo'**
+  String get showWholePhoto;
+
   /// No description provided for @blurBorders.
   ///
   /// In en, this message translates to:

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/models/photo_entry.dart';
+import 'package:open_photo_frame/domain/models/photo_fit.dart';
 import 'package:open_photo_frame/ui/widgets/photo_slide.dart';
 import 'package:open_photo_frame/ui/widgets/photo_zoom_layer.dart';
 
@@ -31,11 +32,12 @@ void main() {
     return PhotoEntry(file: file, date: DateTime(2026), sizeBytes: 1);
   }
 
-  Widget buildLayer(PhotoEntry photo) {
+  Widget buildLayer(PhotoEntry photo, {PhotoFit fit = PhotoFit.whole}) {
     return MaterialApp(
       home: PhotoZoomLayer(
         photo: photo,
         screenSize: _screen,
+        fit: fit,
         onNext: () => events.add('next'),
         onPrevious: () => events.add('previous'),
         onOpenSettings: () => events.add('settings'),
@@ -220,6 +222,33 @@ void main() {
       expect(events, ['zoomStart', 'zoomEnd']);
       expect(zoom(tester), isNull);
     });
+  });
+
+  testWidgets('the cropped parts of a photo that fills the screen can be '
+      'reached', (tester) async {
+    await pumpLayer(tester);
+    final wide = (await tester.runAsync(() => createPhoto('c', 1600, 600)))!;
+    await tester.pumpWidget(buildLayer(wide, fit: PhotoFit.fill));
+    await tester.runAsync(() => precacheImage(
+          PhotoSlide.createOptimizedProvider(wide.file, _screen),
+          tester.element(find.byType(PhotoZoomLayer)),
+        ));
+    await doubleTap(tester, _center);
+    // The whole photo is there, twice as wide as the screen
+    final photo = find.descendant(
+      of: find.byType(PhotoZoomLayer),
+      matching: find.byType(Image),
+    ).first;
+    expect(tester.getSize(photo).width, closeTo(1600, 3));
+    expect(tester.getSize(photo).height, 600);
+
+    for (var i = 0; i < 6; i++) {
+      await tester.flingFrom(_center, const Offset(390, 290), 2000);
+    }
+    await tester.pumpAndSettle();
+    expect(offset(tester).dx, closeTo((1600 * 2.5 - 800) / 2, 5));
+    expect(offset(tester).dy, 450);
+    expect(tester.getTopLeft(photo).dx, closeTo(0, 5));
   });
 
   testWidgets('loads a sharper image of limited size, and frees it',

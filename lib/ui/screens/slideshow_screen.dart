@@ -16,6 +16,7 @@ import '../../infrastructure/services/native_screen_control_service.dart';
 import '../../infrastructure/services/geocoding_service.dart';
 import '../../infrastructure/services/keep_alive_service.dart';
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/photo_fit.dart';
 import '../../domain/models/slide_duration.dart';
 import '../widgets/photo_slide.dart';
 import '../widgets/photo_zoom_layer.dart';
@@ -534,8 +535,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     // Preload the image before starting the transition
     // Use ResizeImage for faster decoding on slower devices
     final imageProvider = PhotoSlide.createOptimizedProvider(photo.file, _screenSize!);
+    double? aspectRatio;
     try {
-      await _preloadImage(imageProvider);
+      aspectRatio = await _preloadImage(imageProvider);
     } catch (e) {
       print('Failed to preload image: $e');
       // Continue anyway - the image might still load
@@ -570,6 +572,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
     final newItem = _SlideItem(
       photo: photo,
+      aspectRatio: aspectRatio,
       controller: controller,
       slideDirection: slideDirection,
     );
@@ -653,14 +656,44 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _log.info(buffer.toString());
   }
 
-  /// Preloads an image and waits for it to be fully decoded
-  Future<void> _preloadImage(ImageProvider provider) {
-    final completer = Completer<void>();
+  PhotoFit _automaticFitOf(_SlideItem slide, ConfigProvider config) =>
+      automaticPhotoFit(
+        aspectRatio: slide.aspectRatio,
+        screenSize: _screenSize!,
+        fillLandscape: config.fillLandscapePhotos,
+      );
+
+  /// How a slide is shown: as chosen for this photo, or else as set for all
+  PhotoFit _fitOf(_SlideItem slide, ConfigProvider config) =>
+      config.getPhotoFit(slide.photo.file.path) ??
+      _automaticFitOf(slide, config);
+
+  /// Switches one photo between filling the screen and being shown whole
+  Future<void> _togglePhotoFit(_SlideItem slide) async {
+    final config = context.read<ConfigProvider>();
+    final fit = _fitOf(slide, config) == PhotoFit.fill
+        ? PhotoFit.whole
+        : PhotoFit.fill;
+    setState(() {
+      // Without a choice of its own the photo follows the setting again
+      config.setPhotoFit(
+        slide.photo.file.path,
+        fit == _automaticFitOf(slide, config) ? null : fit,
+      );
+    });
+    await config.save();
+  }
+
+  /// Preloads an image, waits for it to be fully decoded and returns its
+  /// aspect ratio (as displayed, with the EXIF rotation applied)
+  Future<double> _preloadImage(ImageProvider provider) {
+    final completer = Completer<double>();
     final stream = provider.resolve(ImageConfiguration.empty);
     late ImageStreamListener listener;
     listener = ImageStreamListener(
       (info, _) {
-        completer.complete();
+        completer.complete(info.image.width / info.image.height);
+        info.dispose();
         stream.removeListener(listener);
       },
       onError: (error, stackTrace) {
@@ -763,6 +796,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               photo: slide.photo,
               screenSize: _screenSize!,
               blurBorders: config.blurBorders,
+              fit: _fitOf(slide, config),
             );
             
             // Use slide animation for manual navigation, fade for auto-advance
@@ -817,6 +851,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             child: PhotoZoomLayer(
               photo: _slides.last.photo,
               screenSize: _screenSize!,
+              fit: _fitOf(_slides.last, config),
               onNext: () => _manualNavigation(true),
               onPrevious: () => _manualNavigation(false),
               onOpenSettings: _openSettings,
@@ -865,10 +900,16 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
 class _SlideItem {
   final PhotoEntry photo;
+  final double? aspectRatio; // Width / height, null if the photo is unreadable
   final AnimationController controller;
   final SlideDirection? slideDirection; // null = fade, left/right = slide
 
-  _SlideItem({required this.photo, required this.controller, this.slideDirection});
+  _SlideItem({
+    required this.photo,
+    required this.aspectRatio,
+    required this.controller,
+    this.slideDirection,
+  });
 }
 
 /// Direction for slide animation
