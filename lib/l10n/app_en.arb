@@ -54,7 +54,7 @@
   "photoOrderShuffle": "Random",
   "photoOrderShuffleSubtitle": "Every photo comes once before any repeats, newer ones usually earlier",
   "photoOrderDate": "Date taken",
-  "photoOrderDateSubtitle": "Without this date, the one in the file name counts, or else the date of the file",
+  "photoOrderDateSubtitle": "Without a date taken, the one in the file name counts, or else that of the file",
   "photoOrderName": "File name",
   "photoOrderNameSubtitle": "Numbers are in order: IMG_2 comes before IMG_10",
   "photoOrderPlace": "Place",

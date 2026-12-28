@@ -269,7 +269,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoOrderDateSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Without this date, the one in the file name counts, or else the date of the file'**
+  /// **'Without a date taken, the one in the file name counts, or else that of the file'**
   String get photoOrderDateSubtitle;
 
   /// No description provided for @photoOrderName.

@@ -101,7 +101,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get photoOrderDateSubtitle =>
-      'Fehlt es, zählt das Datum im Dateinamen, sonst das Datum der Datei';
+      'Fehlt das Aufnahmedatum, zählt das Datum im Dateinamen, sonst das der Datei';
 
   @override
   String get photoOrderName => 'Dateiname';

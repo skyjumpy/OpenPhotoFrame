@@ -101,7 +101,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoOrderDateSubtitle =>
-      'Without this date, the one in the file name counts, or else the date of the file';
+      'Without a date taken, the one in the file name counts, or else that of the file';
 
   @override
   String get photoOrderName => 'File name';

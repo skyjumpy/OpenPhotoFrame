@@ -30,7 +30,7 @@
   "photoOrderShuffle": "Zufällig",
   "photoOrderShuffleSubtitle": "Jedes Foto kommt einmal, bevor sich eines wiederholt, neuere meist früher",
   "photoOrderDate": "Aufnahmedatum",
-  "photoOrderDateSubtitle": "Fehlt es, zählt das Datum im Dateinamen, sonst das Datum der Datei",
+  "photoOrderDateSubtitle": "Fehlt das Aufnahmedatum, zählt das Datum im Dateinamen, sonst das der Datei",
   "photoOrderName": "Dateiname",
   "photoOrderNameSubtitle": "Zahlen in richtiger Folge: IMG_2 kommt vor IMG_10",
   "photoOrderPlace": "Ort",
