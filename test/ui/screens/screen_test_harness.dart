@@ -71,6 +71,9 @@ class FakePhotoService extends ChangeNotifier implements PhotoService {
   );
 
   @override
+  PhotoEntry? peekNextPhoto() => null;
+
+  @override
   bool get isSyncing => false;
 
   @override

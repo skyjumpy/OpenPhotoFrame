@@ -5,6 +5,8 @@ import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../domain/interfaces/config_provider.dart';
 import '../../domain/models/photo_fit.dart';
+import '../../domain/models/photo_info_font.dart';
+import '../../domain/models/photo_order.dart';
 
 enum ConfigLoadState {
   clean,
@@ -262,6 +264,24 @@ class JsonConfigService extends ConfigProvider {
   }
 
   @override
+  PhotoOrder get photoOrder =>
+      PhotoOrder.values.asNameMap()[_config['photo_order']] ??
+      PhotoOrder.shuffle;
+
+  @override
+  set photoOrder(PhotoOrder value) {
+    _config['photo_order'] = value.name;
+  }
+
+  @override
+  bool get photoOrderReversed => _config['photo_order_reversed'] ?? false;
+
+  @override
+  set photoOrderReversed(bool value) {
+    _config['photo_order_reversed'] = value;
+  }
+
+  @override
   bool get blurBorders => _config['blur_borders'] ?? true;
 
   @override
@@ -275,6 +295,14 @@ class JsonConfigService extends ConfigProvider {
   @override
   set fillLandscapePhotos(bool value) {
     _config['fill_landscape_photos'] = value;
+  }
+
+  @override
+  bool get pairPortraitPhotos => _config['pair_portrait_photos'] ?? false;
+
+  @override
+  set pairPortraitPhotos(bool value) {
+    _config['pair_portrait_photos'] = value;
   }
 
   @override
@@ -540,11 +568,16 @@ class JsonConfigService extends ConfigProvider {
   }
   
   @override
-  bool get useScriptFontForMetadata => _config['use_script_font_for_metadata'] ?? false;
+  PhotoInfoFont get photoInfoFont =>
+      PhotoInfoFont.values.asNameMap()[_config['photo_info_font']] ??
+      // Before there was a choice, the script font could only be on or off
+      (_config['use_script_font_for_metadata'] == true
+          ? PhotoInfoFont.rougeScript
+          : PhotoInfoFont.standard);
   
   @override
-  set useScriptFontForMetadata(bool value) {
-    _config['use_script_font_for_metadata'] = value;
+  set photoInfoFont(PhotoInfoFont value) {
+    _config['photo_info_font'] = value.name;
   }
   
   // Geocoding settings

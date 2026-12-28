@@ -7,13 +7,16 @@ import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../l10n/app_localizations.dart';
+import '../dialogs/update_dialog.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import '../../domain/interfaces/config_provider.dart';
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/sync_provider.dart';
+import '../../domain/models/photo_info_font.dart';
 import '../../domain/models/slide_duration.dart';
+import '../../domain/models/photo_order.dart';
 import '../../infrastructure/repositories/hybrid_photo_repository.dart';
 import '../../infrastructure/services/photo_service.dart';
 import '../../infrastructure/services/native_updater_service.dart';
@@ -34,6 +37,9 @@ const PermissionRequestOption _devicePhotoPermissionRequest =
         mediaLocation: false,
       ),
     );
+
+/// What the user wants to do after leaving the settings.
+enum SettingsResult { addPhotos }
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -76,8 +82,11 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
 
   late int _slideDurationSeconds;
   late double _transitionDurationSeconds;
+  late PhotoOrder _photoOrder;
+  late bool _photoOrderReversed;
   late bool _blurBorders;
   late bool _fillLandscapePhotos;
+  late bool _pairPortraitPhotos;
   late bool _showNewPhotosFirst;
   late int _newPhotoDurationSeconds;
   late String _syncType;
@@ -92,6 +101,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   late bool _keepAliveEnabled;
   late bool _autoUpdateEnabled;
   late bool _autoUpdateSilent;
+  bool _isSearchingUpdates = false;
   bool _isDeviceOwner = false;
   
   // Clock settings
@@ -104,7 +114,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   late String _photoInfoPosition;
   late String _photoInfoSize;
   late bool _geocodingEnabled;
-  late bool _useScriptFontForMetadata;
+  late PhotoInfoFont _photoInfoFont;
   
   // Display schedule settings
   late bool _scheduleEnabled;
@@ -162,8 +172,11 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     final config = context.read<ConfigProvider>();
     _slideDurationSeconds = config.slideDurationSeconds;
     _transitionDurationSeconds = (config.transitionDurationMs / 1000.0).clamp(0.5, 5.0);
+    _photoOrder = config.photoOrder;
+    _photoOrderReversed = config.photoOrderReversed;
     _blurBorders = config.blurBorders;
     _fillLandscapePhotos = config.fillLandscapePhotos;
+    _pairPortraitPhotos = config.pairPortraitPhotos;
     _showNewPhotosFirst = config.showNewPhotosFirst;
     _newPhotoDurationSeconds = config.newPhotoDurationSeconds;
     // Without a sync source: local_folder if a folder is set, otherwise
@@ -181,7 +194,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _autoUpdateSilent = config.autoUpdateSilent;
     if (Platform.isAndroid) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final isOwner = await NativeUpdaterService.isDeviceOwner();
+        final isOwner = await const NativeUpdaterService().isDeviceOwner();
         if (mounted) {
           setState(() => _isDeviceOwner = isOwner);
         }
@@ -196,7 +209,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _photoInfoPosition = config.photoInfoPosition;
     _photoInfoSize = config.photoInfoSize;
     _geocodingEnabled = config.geocodingEnabled;
-    _useScriptFontForMetadata = config.useScriptFontForMetadata;
+    _photoInfoFont = config.photoInfoFont;
     
     // Display schedule settings
     _scheduleEnabled = config.scheduleEnabled;
@@ -346,8 +359,11 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     final config = context.read<ConfigProvider>();
     config.slideDurationSeconds = _slideDurationSeconds;
     config.transitionDurationMs = (_transitionDurationSeconds * 1000).round();
+    config.photoOrder = _photoOrder;
+    config.photoOrderReversed = _photoOrderReversed;
     config.blurBorders = _blurBorders;
     config.fillLandscapePhotos = _fillLandscapePhotos;
+    config.pairPortraitPhotos = _pairPortraitPhotos;
     config.showNewPhotosFirst = _showNewPhotosFirst;
     config.newPhotoDurationSeconds = _newPhotoDurationSeconds;
     config.syncIntervalMinutes = _syncIntervalMinutes;
@@ -365,7 +381,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     config.photoInfoPosition = _photoInfoPosition;
     config.photoInfoSize = _photoInfoSize;
     config.geocodingEnabled = _geocodingEnabled;
-    config.useScriptFontForMetadata = _useScriptFontForMetadata;
+    config.photoInfoFont = _photoInfoFont;
     
     // Screen orientation
     config.screenOrientation = _screenOrientation;
@@ -447,14 +463,14 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   }
 
   /// Saves and returns to the slideshow, also for the Android back button.
-  Future<void> _close() async {
+  Future<void> _close([SettingsResult? result]) async {
     if (_isClosing) return;
     _isClosing = true;
     final navigator = Navigator.of(context);
     try {
       await _saveSettings();
     } finally {
-      navigator.pop();
+      navigator.pop(result);
     }
   }
 
@@ -733,6 +749,51 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
                   : null,
             ),
           ),
+          SettingsRow(
+            title: l10n.photoOrder,
+            subtitle: switch (_photoOrder) {
+              PhotoOrder.shuffle => l10n.photoOrderShuffleSubtitle,
+              PhotoOrder.date => l10n.photoOrderDateSubtitle,
+              PhotoOrder.name => l10n.photoOrderNameSubtitle,
+              PhotoOrder.place => l10n.photoOrderPlaceSubtitle,
+            },
+            stacked: true,
+            control: SettingsChoices<PhotoOrder>(
+              fill: true,
+              selected: _photoOrder,
+              onSelected: (value) => _change(() {
+                // Another order starts with its usual direction
+                if (value != _photoOrder) _photoOrderReversed = false;
+                _photoOrder = value;
+              }),
+              choices: [
+                SettingsChoice(PhotoOrder.shuffle, l10n.photoOrderShuffle),
+                SettingsChoice(PhotoOrder.date, l10n.photoOrderDate),
+                SettingsChoice(PhotoOrder.name, l10n.photoOrderName),
+                SettingsChoice(PhotoOrder.place, l10n.photoOrderPlace),
+              ],
+            ),
+          ),
+          if (_photoOrder.hasDirection)
+            SettingsRow(
+              title: l10n.photoOrderStart,
+              stacked: narrow,
+              control: SettingsChoices<bool>(
+                fill: narrow,
+                selected: _photoOrderReversed,
+                onSelected: (value) =>
+                    _change(() => _photoOrderReversed = value),
+                choices: _photoOrder == PhotoOrder.date
+                    ? [
+                        SettingsChoice(false, l10n.photoOrderOldestFirst),
+                        SettingsChoice(true, l10n.photoOrderNewestFirst),
+                      ]
+                    : [
+                        SettingsChoice(false, l10n.photoOrderAToZ),
+                        SettingsChoice(true, l10n.photoOrderZToA),
+                      ],
+              ),
+            ),
           SettingsSwitchRow(
             title: l10n.showNewPhotosFirst,
             subtitle: l10n.showNewPhotosFirstSubtitle,
@@ -759,6 +820,12 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
             subtitle: l10n.fillLandscapePhotosSubtitle,
             value: _fillLandscapePhotos,
             onChanged: (value) => _change(() => _fillLandscapePhotos = value),
+          ),
+          SettingsSwitchRow(
+            title: l10n.pairPortraitPhotos,
+            subtitle: l10n.pairPortraitPhotosSubtitle,
+            value: _pairPortraitPhotos,
+            onChanged: (value) => _change(() => _pairPortraitPhotos = value),
           ),
           SettingsSwitchRow(
             title: l10n.blurBorders,
@@ -842,6 +909,25 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     );
   }
 
+  /// A button that shows the name of the font in the font itself.
+  SettingsChoice<PhotoInfoFont> _fontChoice(PhotoInfoFont font, String label) {
+    return SettingsChoice(
+      font,
+      label,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            fontFamily: font.family,
+            fontFeatures: font.features,
+          ),
+        ),
+      ),
+    );
+  }
+
   List<Widget> _buildOverlayPanels(double s) {
     final l10n = AppLocalizations.of(context)!;
     final clockPanel = SettingsPanel(
@@ -886,11 +972,18 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
             value: _geocodingEnabled,
             onChanged: (value) => _change(() => _geocodingEnabled = value),
           ),
-          SettingsSwitchRow(
-            title: l10n.useScriptFont,
-            value: _useScriptFontForMetadata,
-            onChanged: (value) =>
-                _change(() => _useScriptFontForMetadata = value),
+          SettingsRow(
+            title: l10n.font,
+            stacked: true,
+            control: SettingsChoices<PhotoInfoFont>(
+              fill: true,
+              selected: _photoInfoFont,
+              onSelected: (value) => _change(() => _photoInfoFont = value),
+              choices: [
+                for (final font in PhotoInfoFont.values)
+                  _fontChoice(font, font.displayName ?? l10n.fontStandard),
+              ],
+            ),
           ),
         ],
       ],
@@ -905,7 +998,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
           photoInfoSize: _showPhotoInfo ? _photoInfoSize : null,
           photoInfoPosition: _photoInfoPosition,
           showLocation: _geocodingEnabled,
-          useScriptFont: _useScriptFontForMetadata,
+          photoInfoFont: _photoInfoFont,
         ),
       ),
       LayoutBuilder(
@@ -1054,24 +1147,29 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
                 if (!value) _autoUpdateSilent = false;
               }),
             ),
-            if (_autoUpdateEnabled) ...[
-              if (_isDeviceOwner)
-                SettingsSwitchRow(
-                  title: l10n.autoUpdateSilentTitle,
-                  subtitle: l10n.autoUpdateSilentSubtitle,
-                  value: _autoUpdateSilent,
-                  onChanged: (value) =>
-                      _change(() => _autoUpdateSilent = value),
-                ),
-              SettingsRow(
-                title: l10n.autoUpdateSearch,
-                subtitle: _isDeviceOwner ? null : l10n.autoUpdatePromptNote,
-                control: SettingsButton(
-                  label: l10n.autoUpdateCheckNow,
-                  onPressed: _checkForUpdateNow,
-                ),
+            if (_autoUpdateEnabled && _isDeviceOwner)
+              SettingsSwitchRow(
+                title: l10n.autoUpdateSilentTitle,
+                subtitle: l10n.autoUpdateSilentSubtitle,
+                value: _autoUpdateSilent,
+                onChanged: (value) => _change(() => _autoUpdateSilent = value),
               ),
-            ],
+            SettingsRow(
+              title: l10n.autoUpdateSearch,
+              subtitle: l10n.versionLabel(version),
+              control: SettingsButton(
+                label: l10n.autoUpdateCheckNow,
+                onPressed: _isSearchingUpdates ? null : _searchForUpdate,
+              ),
+            ),
+            SettingsRow(
+              title: l10n.testVersions,
+              subtitle: l10n.testVersionsSubtitle,
+              control: SettingsButton(
+                label: l10n.show,
+                onPressed: _isSearchingUpdates ? null : _showTestVersions,
+              ),
+            ),
           ],
           SettingsRow(
             title: l10n.about,
@@ -1130,20 +1228,49 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   }
 
 
-  Future<void> _checkForUpdateNow() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final service = context.read<UpdateService>();
-    // Persist the toggles so the service sees the current configuration.
-    await _saveSimpleSettings();
-    final info = await service.checkForUpdate(manual: true);
-    if (!mounted) return;
-    if (info == null) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.autoUpdateUpToDate)),
-      );
+  Future<void> _searchForUpdate() async {
+    final updates = await _findUpdates();
+    if (updates == null || !mounted) return;
+    final update = updates.update;
+    if (update == null) {
+      _showMessage(AppLocalizations.of(context)!.autoUpdateUpToDate);
+      return;
     }
-    // If an update is found, the service shows the prompt via onUpdateAvailable.
+    await showUpdateDialog(context, update, context.read<UpdateService>());
+  }
+
+  Future<void> _showTestVersions() async {
+    final updates = await _findUpdates();
+    if (updates == null || !mounted) return;
+    if (updates.tests.isEmpty) {
+      _showMessage(AppLocalizations.of(context)!.testVersionsNone);
+      return;
+    }
+    final test = await pickTestVersion(context, updates.tests);
+    if (test == null || !mounted) return;
+    await showUpdateDialog(context, test, context.read<UpdateService>());
+  }
+
+  /// Returns null after telling the user that GitHub could not be reached.
+  Future<AvailableUpdates?> _findUpdates() async {
+    setState(() => _isSearchingUpdates = true);
+    try {
+      return await context.read<UpdateService>().findUpdates();
+    } catch (e) {
+      debugPrint('Update search failed: $e');
+      if (mounted) {
+        _showMessage(AppLocalizations.of(context)!.updateSearchFailed);
+      }
+      return null;
+    } finally {
+      if (mounted) setState(() => _isSearchingUpdates = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   List<Widget> _buildSourcePanels() {
@@ -1188,6 +1315,19 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
           ],
         ),
       },
+      if (_syncType == 'local_folder' || _syncType == 'app_folder')
+        SettingsPanel(
+          children: [
+            SettingsRow(
+              title: l10n.addPhotosTitle,
+              subtitle: l10n.addPhotosSubtitle,
+              control: SettingsButton(
+                label: l10n.addPhotosShowCode,
+                onPressed: () => _close(SettingsResult.addPhotos),
+              ),
+            ),
+          ],
+        ),
     ];
   }
 

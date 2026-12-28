@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/models/photo_fit.dart';
+import 'package:open_photo_frame/domain/models/photo_info_font.dart';
 import 'package:open_photo_frame/infrastructure/services/json_config_service.dart';
 
 void main() {
@@ -49,6 +50,23 @@ void main() {
   File configFile() => File('${configDirectory().path}/config.json');
   File backupFile() => File('${configFile().path}.bak');
 
+  test('the script font stays on after an update until another font is chosen',
+      () async {
+    configFile()
+      ..createSync(recursive: true)
+      ..writeAsStringSync(json.encode({'use_script_font_for_metadata': true}));
+
+    var service = createService();
+    await service.load();
+    expect(service.photoInfoFont, PhotoInfoFont.rougeScript);
+    service.photoInfoFont = PhotoInfoFont.standard;
+    await service.save();
+
+    service = createService();
+    await service.load();
+    expect(service.photoInfoFont, PhotoInfoFont.standard);
+  });
+
   test('the choice for a single photo survives a restart until the photo is '
       'deleted', () async {
     final first = File('${tempDir.path}/Ausflug 1.jpg')..createSync();
@@ -57,8 +75,10 @@ void main() {
     var service = createService();
     await service.load();
     expect(service.fillLandscapePhotos, isFalse);
+    expect(service.pairPortraitPhotos, isFalse);
     expect(service.getPhotoFit(first.path), isNull);
     service.fillLandscapePhotos = true;
+    service.pairPortraitPhotos = true;
     service.setPhotoFit(first.path, PhotoFit.whole);
     service.setPhotoFit(second.path, PhotoFit.fill);
     await service.save();
@@ -66,6 +86,7 @@ void main() {
     service = createService();
     await service.load();
     expect(service.fillLandscapePhotos, isTrue);
+    expect(service.pairPortraitPhotos, isTrue);
     expect(service.getPhotoFit(first.path), PhotoFit.whole);
     expect(service.getPhotoFit(second.path), PhotoFit.fill);
 

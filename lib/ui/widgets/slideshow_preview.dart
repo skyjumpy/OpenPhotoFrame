@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../domain/models/photo_entry.dart';
+import '../../domain/models/photo_info_font.dart';
 import 'clock_overlay.dart';
 import 'photo_info_overlay.dart';
 import 'settings_controls.dart';
@@ -18,7 +19,7 @@ class SlideshowPreview extends StatelessWidget {
     this.photoInfoSize,
     this.photoInfoPosition = 'bottomLeft',
     this.showLocation = false,
-    this.useScriptFont = false,
+    this.photoInfoFont = PhotoInfoFont.standard,
   });
 
   final String semanticLabel;
@@ -31,7 +32,7 @@ class SlideshowPreview extends StatelessWidget {
   final String? photoInfoSize;
   final String photoInfoPosition;
   final bool showLocation;
-  final bool useScriptFont;
+  final PhotoInfoFont photoInfoFont;
 
   static final _samplePhoto = PhotoEntry(
     file: File(''),
@@ -69,7 +70,7 @@ class SlideshowPreview extends StatelessWidget {
                         position: photoInfoPosition,
                         size: photoInfoSize!,
                         locationName: showLocation ? 'Hallstatt' : null,
-                        useScriptFont: useScriptFont,
+                        font: photoInfoFont,
                       ),
                     if (clockSize != null)
                       ClockOverlay(size: clockSize!, position: clockPosition),

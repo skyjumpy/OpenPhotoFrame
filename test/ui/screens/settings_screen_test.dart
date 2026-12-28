@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_photo_frame/domain/models/photo_info_font.dart';
+import 'package:open_photo_frame/domain/models/photo_order.dart';
 import 'package:open_photo_frame/ui/screens/settings_screen.dart';
+import 'package:open_photo_frame/ui/widgets/photo_info_overlay.dart';
 
 import 'screen_test_harness.dart';
 
@@ -36,6 +39,7 @@ void main() {
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
+    await tester.pump();
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
@@ -59,6 +63,16 @@ void main() {
     expect(config.slideDurationSeconds, 420);
   });
 
+  testWidgets('the QR code for phones is offered with a folder only',
+      (tester) async {
+    await openSettings(tester, MemoryConfig()..customPhotoPath = '/photos');
+    await tap(tester, find.text('Photo source'));
+    expect(find.text('Show QR code'), findsOneWidget);
+
+    await tap(tester, find.text('Select').last); // Nextcloud
+    expect(find.text('Show QR code'), findsNothing);
+  });
+
   testWidgets('filling the screen with landscape photos is off until chosen',
       (tester) async {
     final config = MemoryConfig();
@@ -67,6 +81,51 @@ void main() {
     expect(config.fillLandscapePhotos, isFalse);
     await tap(tester, find.text('Fill the screen with landscape photos'));
     expect(config.fillLandscapePhotos, isTrue);
+  });
+
+  testWidgets('the font of the photo info is saved and previewed',
+      (tester) async {
+    final config = MemoryConfig()..showPhotoInfo = true;
+    await openSettings(tester, config);
+    await tap(tester, find.text('Clock and photo info'));
+
+    await tap(tester, find.text('Playwrite Österreich'));
+    expect(config.photoInfoFont, PhotoInfoFont.playwriteAustria);
+    final preview = tester.widget<PhotoInfoOverlay>(
+      find.byType(PhotoInfoOverlay),
+    );
+    expect(preview.font, PhotoInfoFont.playwriteAustria);
+  });
+
+  testWidgets('pairs of portrait photos are off until chosen', (tester) async {
+    final config = MemoryConfig();
+    await openSettings(tester, config);
+
+    expect(config.pairPortraitPhotos, isFalse);
+    await tap(tester, find.text('Portrait photos in pairs'));
+    expect(config.pairPortraitPhotos, isTrue);
+  });
+
+  testWidgets('the photo order and its direction are saved', (tester) async {
+    final config = MemoryConfig();
+    await openSettings(tester, config);
+
+    expect(config.photoOrder, PhotoOrder.shuffle);
+    expect(find.text('Start with'), findsNothing);
+
+    await tap(tester, find.text('Date taken'));
+    await tap(tester, find.text('Newest'));
+    expect(config.photoOrder, PhotoOrder.date);
+    expect(config.photoOrderReversed, isTrue);
+
+    await tap(tester, find.text('File name'));
+    expect(config.photoOrder, PhotoOrder.name);
+    expect(config.photoOrderReversed, isFalse);
+    expect(find.text('Z to A'), findsOneWidget);
+
+    await tap(tester, find.text('Place'));
+    expect(config.photoOrder, PhotoOrder.place);
+    expect(find.text('Start with'), findsNothing);
   });
 
   testWidgets('settings for new photos are saved', (tester) async {

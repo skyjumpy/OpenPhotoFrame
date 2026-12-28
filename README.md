@@ -13,7 +13,9 @@ OpenPhotoFrame is a free, open-source slideshow app that syncs photos from your 
 - **🖼️ Beautiful Slideshow** – Smooth crossfade transitions between your photos
 - **☁️ Nextcloud Sync** – Sync photos from a Nextcloud public share link (WebDAV)
 - **📁 Local First** – Works offline, photos are cached locally
-- **✨ New Pictures First** – Newly arrived photos are shown right away, then the shuffle resumes
+- **✨ New Pictures First** – Newly arrived photos are shown right away, then the chosen order resumes
+- **🔀 Photo Order** – Random with every photo once before any repeats, or by date taken, file name or place. The position survives a restart. Based on the photo order by [Michael Taylor](https://github.com/mtayloooor/OpenPhotoFrame), the date from file names on [LibrePhotoFrame](https://github.com/saimonn/LibrePhotoFrame) by Simon Séhier
+- **👥 Portrait Pairs** – Optionally shows two portrait photos side by side on a landscape screen. Idea from [LibrePhotoFrame](https://github.com/saimonn/LibrePhotoFrame) by Simon Séhier
 - **⚙️ Simple Settings** – Configure slide duration, transition speed, and sync interval
 - **🌙 Always On** – Designed to run 24/7 as a dedicated photo frame
 - **🔒 Privacy First** – Your photos stay on your server, no third-party cloud required
@@ -45,12 +47,12 @@ flutter run -d linux
 
 ## 🔄 Automatic Updates
 
-OpenPhotoFrame can update itself from GitHub releases. It is **opt-in** and **off by default** — enable it under **Settings → Device → Automatic updates**. This is only for installs from GitHub; if you installed via F-Droid, leave it off and update through F-Droid instead.
+This fork can update itself from its own [GitHub releases](https://github.com/skyjumpy/openphotoframe/releases), without a computer: tap **Settings → Device → Search for updates → Check now**, then **Download & install**. Android may ask for confirmation (you may need to allow "Install unknown apps" once). The slideshow starts again after the update.
 
-When enabled, the app checks the latest GitHub release roughly every 8 hours:
-
-- **Default:** when a newer version is found you get a prompt to *Skip* or *Download & install*. Android then shows its install confirmation (you may need to allow "Install unknown apps" once).
-- **Silent:** if the app is the device's **Device Owner**, updates download and install silently in the background with no prompt — ideal for a wall-mounted frame you never touch.
+- **Safe:** the app only accepts a newer version of itself that is signed with the same key. It never offers versions of the original OpenPhotoFrame.
+- **Test versions:** **Settings → Device → Test versions** lists the builds of open pull requests. Signed builds are published as pre-releases named `test-pr-…` and removed when the pull request is closed.
+- **Rooted frames:** if Android's question doesn't show up, the app offers to install the update as root. Based on [ferni7's fork](https://github.com/ferni7/OpenPhotoFrame).
+- **Automatic updates** (off by default): searches roughly every 8 hours and asks before installing. If the app is the device's **Device Owner**, it can also install silently.
 
 ### Silent updates via Device Owner
 
@@ -66,7 +68,7 @@ Then enable **Settings → Device → Automatic updates → Install without conf
 adb shell dpm remove-active-admin io.github.skyjumpy.openphotoframe/io.github.micw.openphotoframe.ScreenAdminReceiver
 ```
 
-> Updates only install over an existing app when signed with the same key. The project's reproducible builds ensure the GitHub APKs match the F-Droid signing key, so switching between them keeps your data.
+> Updates only install over an existing app when signed with the same key.
 
 ## 🛠️ Development
 
@@ -127,6 +129,8 @@ Available settings:
 | Time per photo | How long each photo is shown (5 sec - 15 min) |
 | Transition time | Crossfade animation speed (0.5-5 sec) |
 | Fill the screen with landscape photos | Crops landscape photos evenly around the center. Square and portrait photos are always shown whole. Can be changed for a single photo by holding a finger on it |
+| Font | Font of the photo info: the standard font, Rouge Script, Playwrite Österreich (Austrian school cursive), Courgette or Playwrite Grundschrift (German school print) |
+| Portrait photos in pairs | Shows two portrait photos side by side on a landscape screen. Off by default |
 | Photo source | Photos on the device, the app folder, or Nextcloud/WebDAV |
 | Sync Interval | Auto-sync frequency (disabled, or 5-60 min) |
 | Delete Orphaned Files | Remove local photos deleted from server |
@@ -157,3 +161,5 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 This project is licensed under the **GNU General Public License v3.0**.
 
 See the [LICENSE](LICENSE) file for details.
+
+The fonts in [assets/fonts](assets/fonts) are licensed under the SIL Open Font License 1.1. Their license texts are next to them.

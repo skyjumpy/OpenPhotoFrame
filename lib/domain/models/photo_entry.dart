@@ -18,6 +18,9 @@ class PhotoEntry {
   double weight = 0;
   DateTime? lastShown;
 
+  double? _aspectRatio;
+  bool _isShapeRead = false;
+
   /// Set if this device failed to show the file. It is skipped until the file
   /// changes.
   bool unplayable = false;
@@ -33,7 +36,7 @@ class PhotoEntry {
   /// Returns true if EXIF data has been loaded (or attempted to load)
   bool get exifLoaded => _exifLoaded;
   
-  /// Original capture date from EXIF (DateTimeOriginal)
+  /// Original capture date from EXIF (DateTimeOriginal), or from the file name
   DateTime? get captureDate => _captureDate;
   
   /// GPS latitude
@@ -48,6 +51,17 @@ class PhotoEntry {
   /// Returns true if EXIF capture date is available
   bool get hasCaptureDate => _captureDate != null;
   
+  /// Width / height as displayed. Null if it is unknown, see [isShapeRead].
+  double? get aspectRatio => _aspectRatio;
+
+  set aspectRatio(double? value) {
+    _aspectRatio = value;
+    _isShapeRead = true;
+  }
+
+  /// Returns true if [aspectRatio] has been read (or attempted to read)
+  bool get isShapeRead => _isShapeRead;
+
   /// Set EXIF metadata after lazy loading
   void setExifMetadata({DateTime? captureDate, double? latitude, double? longitude}) {
     _exifLoaded = true;

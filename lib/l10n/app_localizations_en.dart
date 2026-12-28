@@ -87,11 +87,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transitionDuration => 'Transition time';
 
   @override
+  String get photoOrder => 'Photo order';
+
+  @override
+  String get photoOrderShuffle => 'Random';
+
+  @override
+  String get photoOrderShuffleSubtitle =>
+      'Every photo comes once before any repeats, newer ones usually earlier';
+
+  @override
+  String get photoOrderDate => 'Date taken';
+
+  @override
+  String get photoOrderDateSubtitle =>
+      'Without a date taken, the one in the file name counts, or else that of the file';
+
+  @override
+  String get photoOrderName => 'File name';
+
+  @override
+  String get photoOrderNameSubtitle =>
+      'Numbers are in order: IMG_2 comes before IMG_10';
+
+  @override
+  String get photoOrderPlace => 'Place';
+
+  @override
+  String get photoOrderPlaceSubtitle =>
+      'Photos from the same place come together, those without a place come last';
+
+  @override
+  String get photoOrderStart => 'Start with';
+
+  @override
+  String get photoOrderOldestFirst => 'Oldest';
+
+  @override
+  String get photoOrderNewestFirst => 'Newest';
+
+  @override
+  String get photoOrderAToZ => 'A to Z';
+
+  @override
+  String get photoOrderZToA => 'Z to A';
+
+  @override
   String get showNewPhotosFirst => 'Show new photos right away';
 
   @override
   String get showNewPhotosFirstSubtitle =>
-      'Newly arrived photos come first, then the random order continues';
+      'Newly arrived photos come first, then the chosen order continues';
 
   @override
   String get newPhotoDuration => 'Show each new photo for';
@@ -102,6 +148,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fillLandscapePhotosSubtitle =>
       'Cuts off the edges evenly. Hold your finger on a photo to change it for that photo only';
+
+  @override
+  String get pairPortraitPhotos => 'Portrait photos in pairs';
+
+  @override
+  String get pairPortraitPhotosSubtitle =>
+      'Shows two portrait photos side by side';
 
   @override
   String get fillScreen => 'Fill the screen';
@@ -144,7 +197,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showPhotoInfoSubtitle => 'Date and place';
 
   @override
-  String get useScriptFont => 'Handwriting font';
+  String get font => 'Font';
+
+  @override
+  String get fontStandard => 'Standard';
 
   @override
   String get resolveLocationNames => 'Show place names';
@@ -473,7 +529,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoUpdateSubtitle =>
-      'Check GitHub for new versions and install them';
+      'Search GitHub for new versions regularly and offer them';
 
   @override
   String get autoUpdateFdroidNote =>
@@ -485,10 +541,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get autoUpdateSilentSubtitle =>
       'Device Owner detected: updates can be installed silently in the background.';
-
-  @override
-  String get autoUpdatePromptNote =>
-      'When an update is available, you\'ll be asked before it is installed.';
 
   @override
   String get autoUpdateCheckNow => 'Check now';
@@ -512,6 +564,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateDownloadInstall => 'Download & install';
+
+  @override
+  String versionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get testVersions => 'Test versions';
+
+  @override
+  String get testVersionsSubtitle =>
+      'Try out changes that are not part of the app yet';
+
+  @override
+  String get testVersionsNone => 'There are no newer test versions right now.';
+
+  @override
+  String get testVersionsExplanation =>
+      'These versions may still contain bugs. The next normal version replaces them.';
+
+  @override
+  String get testVersionChoose => 'Choose';
+
+  @override
+  String get updateSearchFailed =>
+      'Could not search for updates. Is the frame online?';
+
+  @override
+  String get updateRestartNote =>
+      'Android may ask you once more. The slideshow starts again after the update.';
+
+  @override
+  String get updateChecking => 'Checking the download…';
+
+  @override
+  String get updateWaitingForAndroid => 'Please confirm Android\'s question.';
+
+  @override
+  String get updateInstalling =>
+      'Installing. The app will restart in a moment…';
+
+  @override
+  String get updateInstallAsRoot => 'Install as root';
+
+  @override
+  String get updateRootNote =>
+      'If Android\'s question doesn\'t show up or doesn\'t work, this rooted device can install the update without it.';
+
+  @override
+  String get updateTryAgain => 'Try again';
+
+  @override
+  String get updateClose => 'Close';
+
+  @override
+  String get updateProblemDownload =>
+      'The download did not work. Please try again later.';
+
+  @override
+  String get updateProblemDamaged =>
+      'The downloaded file is damaged and was not installed.';
+
+  @override
+  String get updateProblemWrongApp =>
+      'The downloaded file is a different app and was not installed.';
+
+  @override
+  String get updateProblemWrongSignature =>
+      'The downloaded file was not signed by the maker of this app and was not installed.';
+
+  @override
+  String get updateProblemNotNewer =>
+      'The downloaded version is not newer than the installed one.';
+
+  @override
+  String get updateProblemCancelled =>
+      'The update was not installed because Android\'s question was not confirmed.';
+
+  @override
+  String get updateProblemInstall => 'Android could not install the update.';
 
   @override
   String get keepAliveDialogTitle => 'Keep App Running';
@@ -595,4 +727,61 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deletePhotoFailed =>
       'The photo could not be deleted. The app may not be allowed to change files in this folder.';
+
+  @override
+  String get addPhotos => 'Add photos';
+
+  @override
+  String get addPhotosTitle => 'Send photos from a phone';
+
+  @override
+  String get addPhotosSubtitle =>
+      'Scan a QR code and choose photos, without an app or an account';
+
+  @override
+  String get addPhotosShowCode => 'Show QR code';
+
+  @override
+  String get addPhotosStepWifi =>
+      'Connect the phone to the same Wi-Fi as this frame.';
+
+  @override
+  String get addPhotosStepScan =>
+      'Point the phone\'s camera at the code and open the link.';
+
+  @override
+  String get addPhotosStepChoose => 'Choose photos and videos on the phone.';
+
+  @override
+  String get addPhotosReceiving => 'Receiving…';
+
+  @override
+  String addPhotosSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new files have arrived',
+      one: '1 new file has arrived',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String addPhotosDuplicates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count were already here',
+      one: '1 was already here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addPhotosNoWifi =>
+      'The frame is not connected to Wi-Fi. The code appears here as soon as it is.';
+
+  @override
+  String get addPhotosNotWritable =>
+      'The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage.';
 }

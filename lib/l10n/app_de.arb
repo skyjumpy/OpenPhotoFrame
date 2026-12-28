@@ -26,11 +26,27 @@
   "sectionSlideshow": "Diashow",
   "slideDuration": "Anzeigedauer pro Bild",
   "transitionDuration": "Überblendzeit",
+  "photoOrder": "Reihenfolge der Fotos",
+  "photoOrderShuffle": "Zufällig",
+  "photoOrderShuffleSubtitle": "Jedes Foto kommt einmal, bevor sich eines wiederholt, neuere meist früher",
+  "photoOrderDate": "Aufnahmedatum",
+  "photoOrderDateSubtitle": "Fehlt das Aufnahmedatum, zählt das Datum im Dateinamen, sonst das der Datei",
+  "photoOrderName": "Dateiname",
+  "photoOrderNameSubtitle": "Zahlen in richtiger Folge: IMG_2 kommt vor IMG_10",
+  "photoOrderPlace": "Ort",
+  "photoOrderPlaceSubtitle": "Fotos vom selben Ort kommen zusammen, Fotos ohne Ort zum Schluss",
+  "photoOrderStart": "Beginnen mit",
+  "photoOrderOldestFirst": "Älteste",
+  "photoOrderNewestFirst": "Neueste",
+  "photoOrderAToZ": "A bis Z",
+  "photoOrderZToA": "Z bis A",
   "showNewPhotosFirst": "Neue Fotos sofort zeigen",
-  "showNewPhotosFirstSubtitle": "Neu angekommene Bilder kommen zuerst, danach geht es zufällig weiter",
+  "showNewPhotosFirstSubtitle": "Neu angekommene Bilder kommen zuerst, danach geht es in der gewählten Reihenfolge weiter",
   "newPhotoDuration": "Neue Fotos zeigen für je",
   "fillLandscapePhotos": "Querformat-Fotos bildschirmfüllend",
   "fillLandscapePhotosSubtitle": "Schneidet die Ränder gleichmäßig ab. Zum Ändern bei einem einzelnen Foto den Finger darauf halten",
+  "pairPortraitPhotos": "Hochformat-Fotos zu zweit",
+  "pairPortraitPhotosSubtitle": "Zeigt zwei Hochformat-Fotos nebeneinander",
   "fillScreen": "Bildschirm füllen",
   "showWholePhoto": "Ganzes Foto zeigen",
   "blurBorders": "Rand unscharf",
@@ -46,7 +62,8 @@
   "sectionPhotoInfo": "Foto-Info",
   "showPhotoInfo": "Foto-Info anzeigen",
   "showPhotoInfoSubtitle": "Datum und Ort",
-  "useScriptFont": "Schreibschrift",
+  "font": "Schriftart",
+  "fontStandard": "Standard",
   "resolveLocationNames": "Ortsnamen anzeigen",
   "resolveLocationNamesSubtitle": "Fragt OpenStreetMap",
   
@@ -208,11 +225,10 @@
   "notificationPermissionRequired": "Benachrichtigungs-Berechtigung wird für 'App am Laufen halten' benötigt",
 
   "autoUpdateTitle": "Automatische Updates",
-  "autoUpdateSubtitle": "Auf GitHub nach neuen Versionen suchen und installieren",
+  "autoUpdateSubtitle": "Regelmäßig auf GitHub nach neuen Versionen suchen und sie anbieten",
   "autoUpdateFdroidNote": "Nur für Installationen über GitHub. Wenn du die App über F-Droid installiert hast, lass dies aus und aktualisiere über F-Droid.",
   "autoUpdateSilentTitle": "Ohne Rückfrage installieren",
   "autoUpdateSilentSubtitle": "Device Owner erkannt: Updates können lautlos im Hintergrund installiert werden.",
-  "autoUpdatePromptNote": "Wenn ein Update verfügbar ist, wirst du vor der Installation gefragt.",
   "autoUpdateCheckNow": "Jetzt prüfen",
   "autoUpdateUpToDate": "Du bist auf dem neuesten Stand.",
   "updateAvailableTitle": "Update verfügbar",
@@ -227,6 +243,35 @@
   "updateDownloading": "Wird heruntergeladen…",
   "updateSkip": "Überspringen",
   "updateDownloadInstall": "Herunterladen & installieren",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "testVersions": "Testversionen",
+  "testVersionsSubtitle": "Änderungen ausprobieren, die noch nicht Teil der App sind",
+  "testVersionsNone": "Zurzeit gibt es keine neueren Testversionen.",
+  "testVersionsExplanation": "Diese Versionen können noch Fehler enthalten. Die nächste normale Version ersetzt sie.",
+  "testVersionChoose": "Auswählen",
+  "updateSearchFailed": "Die Suche nach Updates hat nicht geklappt. Ist der Rahmen online?",
+  "updateRestartNote": "Android fragt eventuell noch einmal nach. Nach dem Update startet die Diashow wieder.",
+  "updateChecking": "Der Download wird geprüft…",
+  "updateWaitingForAndroid": "Bitte bestätige die Frage von Android.",
+  "updateInstalling": "Wird installiert. Die App startet gleich neu…",
+  "updateInstallAsRoot": "Mit Root installieren",
+  "updateRootNote": "Falls die Frage von Android nicht erscheint oder nicht funktioniert, kann dieses gerootete Gerät das Update auch ohne sie installieren.",
+  "updateTryAgain": "Erneut versuchen",
+  "updateClose": "Schließen",
+  "updateProblemDownload": "Das Herunterladen hat nicht geklappt. Bitte versuche es später noch einmal.",
+  "updateProblemDamaged": "Die heruntergeladene Datei ist beschädigt und wurde nicht installiert.",
+  "updateProblemWrongApp": "Die heruntergeladene Datei ist eine andere App und wurde nicht installiert.",
+  "updateProblemWrongSignature": "Die heruntergeladene Datei stammt nicht vom Hersteller dieser App und wurde nicht installiert.",
+  "updateProblemNotNewer": "Die heruntergeladene Version ist nicht neuer als die installierte.",
+  "updateProblemCancelled": "Das Update wurde nicht installiert, weil die Frage von Android nicht bestätigt wurde.",
+  "updateProblemInstall": "Android konnte das Update nicht installieren.",
   
   "keepAliveDialogTitle": "App am Laufen halten",
   "keepAliveWhatDoes": "Was macht diese Funktion?",
@@ -263,5 +308,32 @@
   "deletePhotoTitle": "Dieses Foto löschen?",
   "deletePhotoText": "Es wird endgültig von diesem Rahmen gelöscht. Wird der Ordner synchronisiert, zum Beispiel mit Syncthing, verschwindet es auch auf den anderen Geräten.",
   "deletePhotoConfirm": "Löschen",
-  "deletePhotoFailed": "Das Foto konnte nicht gelöscht werden. Möglicherweise darf die App in diesem Ordner nichts ändern."
+  "deletePhotoFailed": "Das Foto konnte nicht gelöscht werden. Möglicherweise darf die App in diesem Ordner nichts ändern.",
+  
+  "addPhotos": "Fotos hinzufügen",
+  "addPhotosTitle": "Fotos vom Handy senden",
+  "addPhotosSubtitle": "QR-Code scannen und Fotos auswählen, ohne App und ohne Konto",
+  "addPhotosShowCode": "QR-Code zeigen",
+  "addPhotosStepWifi": "Verbinde das Handy mit demselben WLAN wie diesen Rahmen.",
+  "addPhotosStepScan": "Richte die Kamera des Handys auf den Code und öffne den Link.",
+  "addPhotosStepChoose": "Wähle am Handy Fotos und Videos aus.",
+  "addPhotosReceiving": "Wird empfangen…",
+  "addPhotosSaved": "{count, plural, =1{1 neue Datei ist angekommen} other{{count} neue Dateien sind angekommen}}",
+  "@addPhotosSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPhotosDuplicates": "{count, plural, =1{1 war schon hier} other{{count} waren schon hier}}",
+  "@addPhotosDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPhotosNoWifi": "Der Rahmen ist nicht mit dem WLAN verbunden. Sobald er es ist, erscheint hier der Code.",
+  "addPhotosNotWritable": "Die App darf im Fotoordner nichts speichern. Wähle in den Einstellungen einen anderen Ordner oder erlaube der App den Zugriff auf den Speicher."
 }
