@@ -108,7 +108,19 @@ The app follows a **Local First** architecture with clean separation of concerns
 
 ## ⚙️ Configuration
 
-Tap the center of the screen during slideshow to open settings:
+Touch controls during the slideshow:
+
+| Gesture | Action |
+|---------|--------|
+| Tap the center | Open settings |
+| Tap the left/right edge, or swipe | Previous/next photo |
+| Pinch, or double tap the center | Zoom in (the slideshow pauses) |
+| Drag while zoomed | Move around in the photo |
+| Tap while zoomed | Zoom out (the slideshow resumes) |
+
+A zoomed photo returns to normal by itself after one minute without a touch.
+
+Available settings:
 
 | Setting | Description |
 |---------|-------------|
