@@ -13,6 +13,7 @@ OpenPhotoFrame is a free, open-source slideshow app that syncs photos from your 
 - **🖼️ Beautiful Slideshow** – Smooth crossfade transitions between your photos
 - **☁️ Nextcloud Sync** – Sync photos from a Nextcloud public share link (WebDAV)
 - **📁 Local First** – Works offline, photos are cached locally
+- **✨ New Pictures First** – Newly arrived photos are shown right away, then the shuffle resumes
 - **⚙️ Simple Settings** – Configure slide duration, transition speed, and sync interval
 - **🌙 Always On** – Designed to run 24/7 as a dedicated photo frame
 - **🔒 Privacy First** – Your photos stay on your server, no third-party cloud required
@@ -44,7 +45,7 @@ flutter run -d linux
 
 ## 🔄 Automatic Updates
 
-OpenPhotoFrame can update itself from GitHub releases. It is **opt-in** and **off by default** — enable it at the bottom of **Settings → Automatic updates**. This is only for installs from GitHub; if you installed via F-Droid, leave it off and update through F-Droid instead.
+OpenPhotoFrame can update itself from GitHub releases. It is **opt-in** and **off by default** — enable it under **Settings → Device → Automatic updates**. This is only for installs from GitHub; if you installed via F-Droid, leave it off and update through F-Droid instead.
 
 When enabled, the app checks the latest GitHub release roughly every 8 hours:
 
@@ -59,7 +60,7 @@ Device Owner is Android's device-management mode. It is what lets the app instal
 adb shell dpm set-device-owner io.github.skyjumpy.openphotoframe/io.github.micw.openphotoframe.ScreenAdminReceiver
 ```
 
-Then enable **Settings → Automatic updates → Install without confirmation**. To remove it again later:
+Then enable **Settings → Device → Automatic updates → Install without confirmation**. To remove it again later:
 
 ```bash
 adb shell dpm remove-active-admin io.github.skyjumpy.openphotoframe/io.github.micw.openphotoframe.ScreenAdminReceiver
@@ -123,9 +124,9 @@ Available settings:
 
 | Setting | Description |
 |---------|-------------|
-| Slide Duration | How long each photo is shown (1-15 min) |
-| Transition Duration | Crossfade animation speed (0.5-5 sec) |
-| Sync Source | None or Nextcloud public share link |
+| Time per photo | How long each photo is shown (5 sec - 15 min) |
+| Transition time | Crossfade animation speed (0.5-5 sec) |
+| Photo source | Photos on the device, the app folder, or Nextcloud/WebDAV |
 | Sync Interval | Auto-sync frequency (disabled, or 5-60 min) |
 | Delete Orphaned Files | Remove local photos deleted from server |
 

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/domain/interfaces/config_provider.dart';
 import 'package:open_photo_frame/domain/interfaces/metadata_provider.dart';
+import 'package:open_photo_frame/domain/interfaces/sync_provider.dart';
 import 'package:open_photo_frame/domain/models/photo_entry.dart';
 import 'package:open_photo_frame/infrastructure/services/json_config_service.dart';
 import 'package:open_photo_frame/infrastructure/services/photo_service.dart';
@@ -54,6 +55,12 @@ class FakePhotoService extends ChangeNotifier implements PhotoService {
   Stream<void> get onPhotosChanged => const Stream.empty();
 
   @override
+  bool get isShowingNewPhoto => false;
+
+  @override
+  PhotoEntry? nextNewPhoto() => null;
+
+  @override
   Future<void> initialize() async {}
 
   @override
@@ -62,6 +69,15 @@ class FakePhotoService extends ChangeNotifier implements PhotoService {
     date: DateTime(2026),
     sizeBytes: _png.length,
   );
+
+  @override
+  bool get isSyncing => false;
+
+  @override
+  SyncStatus? get syncStatus => null;
+
+  @override
+  SyncProgress? get syncProgress => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

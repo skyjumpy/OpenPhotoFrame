@@ -470,6 +470,23 @@ class JsonConfigService extends ConfigProvider {
     }
   }
   
+  // Newly arrived pictures
+  @override
+  bool get showNewPhotosFirst => _config['show_new_photos_first'] ?? true;
+
+  @override
+  set showNewPhotosFirst(bool value) {
+    _config['show_new_photos_first'] = value;
+  }
+
+  @override
+  int get newPhotoDurationSeconds => _config['new_photo_duration_seconds'] ?? 30;
+
+  @override
+  set newPhotoDurationSeconds(int value) {
+    _config['new_photo_duration_seconds'] = value;
+  }
+
   // Photo info overlay settings
   @override
   bool get showPhotoInfo => _config['show_photo_info'] ?? false;
