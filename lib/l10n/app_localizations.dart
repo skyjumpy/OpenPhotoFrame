@@ -1001,7 +1001,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoUpdateSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Check GitHub for new versions and install them'**
+  /// **'Search GitHub for new versions regularly and offer them'**
   String get autoUpdateSubtitle;
 
   /// No description provided for @autoUpdateFdroidNote.
@@ -1021,12 +1021,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device Owner detected: updates can be installed silently in the background.'**
   String get autoUpdateSilentSubtitle;
-
-  /// No description provided for @autoUpdatePromptNote.
-  ///
-  /// In en, this message translates to:
-  /// **'When an update is available, you\'ll be asked before it is installed.'**
-  String get autoUpdatePromptNote;
 
   /// No description provided for @autoUpdateCheckNow.
   ///
@@ -1069,6 +1063,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download & install'**
   String get updateDownloadInstall;
+
+  /// No description provided for @versionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String versionLabel(String version);
+
+  /// No description provided for @testVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Test versions'**
+  String get testVersions;
+
+  /// No description provided for @testVersionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try out changes that are not part of the app yet'**
+  String get testVersionsSubtitle;
+
+  /// No description provided for @testVersionsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no newer test versions right now.'**
+  String get testVersionsNone;
+
+  /// No description provided for @testVersionsExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'These versions may still contain bugs. The next normal version replaces them.'**
+  String get testVersionsExplanation;
+
+  /// No description provided for @testVersionChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get testVersionChoose;
+
+  /// No description provided for @updateSearchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not search for updates. Is the frame online?'**
+  String get updateSearchFailed;
+
+  /// No description provided for @updateRestartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Android may ask you once more. The slideshow starts again after the update.'**
+  String get updateRestartNote;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the download…'**
+  String get updateChecking;
+
+  /// No description provided for @updateWaitingForAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm Android\'s question.'**
+  String get updateWaitingForAndroid;
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing. The app will restart in a moment…'**
+  String get updateInstalling;
+
+  /// No description provided for @updateInstallAsRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Install as root'**
+  String get updateInstallAsRoot;
+
+  /// No description provided for @updateRootNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If Android\'s question doesn\'t show up or doesn\'t work, this rooted device can install the update without it.'**
+  String get updateRootNote;
+
+  /// No description provided for @updateTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get updateTryAgain;
+
+  /// No description provided for @updateClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get updateClose;
+
+  /// No description provided for @updateProblemDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The download did not work. Please try again later.'**
+  String get updateProblemDownload;
+
+  /// No description provided for @updateProblemDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file is damaged and was not installed.'**
+  String get updateProblemDamaged;
+
+  /// No description provided for @updateProblemWrongApp.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file is a different app and was not installed.'**
+  String get updateProblemWrongApp;
+
+  /// No description provided for @updateProblemWrongSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file was not signed by the maker of this app and was not installed.'**
+  String get updateProblemWrongSignature;
+
+  /// No description provided for @updateProblemNotNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded version is not newer than the installed one.'**
+  String get updateProblemNotNewer;
+
+  /// No description provided for @updateProblemCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The update was not installed because Android\'s question was not confirmed.'**
+  String get updateProblemCancelled;
+
+  /// No description provided for @updateProblemInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Android could not install the update.'**
+  String get updateProblemInstall;
 
   /// No description provided for @keepAliveDialogTitle.
   ///

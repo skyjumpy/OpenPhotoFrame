@@ -7,7 +7,8 @@ import android.content.SharedPreferences
 import android.util.Log
 
 /**
- * BroadcastReceiver that restarts the app when it's updated (e.g., via F-Droid).
+ * BroadcastReceiver that restarts the app when it's updated (e.g., via F-Droid or
+ * from within the app).
  * This ensures that alarms are re-registered after an app update.
  */
 class PackageReplacedReceiver : BroadcastReceiver() {
@@ -27,7 +28,10 @@ class PackageReplacedReceiver : BroadcastReceiver() {
             
             Log.d(TAG, "Autostart enabled: $autostartEnabled")
             
-            if (autostartEnabled) {
+            // Bring the app back if the user started the update in the app
+            val updatedFromApp = UpdaterHandler.takeRestartRequest(context)
+
+            if (autostartEnabled || updatedFromApp) {
                 Log.d(TAG, "Restarting MainActivity to re-register alarms")
                 val startIntent = Intent(context, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

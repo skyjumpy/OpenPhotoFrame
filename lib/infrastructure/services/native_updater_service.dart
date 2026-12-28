@@ -2,29 +2,57 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 
+/// What Android says about a downloaded APK.
+class ApkDetails {
+  const ApkDetails({
+    required this.isThisApp,
+    required this.isSignedLikeThisApp,
+    required this.versionName,
+  });
+
+  final bool isThisApp;
+  final bool isSignedLikeThisApp;
+  final String versionName;
+}
+
+enum InstallOutcome { installed, cancelled, failed }
+
+class InstallResult {
+  const InstallResult(this.outcome, [this.message]);
+
+  final InstallOutcome outcome;
+
+  /// Android's own words about a failure.
+  final String? message;
+}
+
 /// Thin wrapper around the native updater channel.
-///
-/// Provides Device Owner detection and APK installation via the Android
-/// PackageInstaller (silent when Device Owner, otherwise a system prompt).
 class NativeUpdaterService {
+  const NativeUpdaterService();
+
   static const _channel = MethodChannel('io.github.micw.openphotoframe/updater');
   static final _log = Logger('NativeUpdaterService');
 
-  static bool get isSupported => Platform.isAndroid;
+  bool get isSupported => Platform.isAndroid;
 
   /// Whether this app is the Device Owner (enables silent install).
-  static Future<bool> isDeviceOwner() async {
+  Future<bool> isDeviceOwner() => _ask('isDeviceOwner');
+
+  /// Whether the device seems to be rooted. Does not ask for root access yet.
+  Future<bool> hasRoot() => _ask('hasRoot');
+
+  Future<bool> _ask(String method) async {
     if (!isSupported) return false;
     try {
-      return await _channel.invokeMethod<bool>('isDeviceOwner') ?? false;
+      return await _channel.invokeMethod<bool>(method) ?? false;
     } catch (e) {
-      _log.warning('isDeviceOwner failed', e);
+      _log.warning('$method failed', e);
       return false;
     }
   }
 
   /// The device's supported ABIs, most preferred first (e.g. arm64-v8a).
-  static Future<List<String>> getSupportedAbis() async {
+  Future<List<String>> getSupportedAbis() async {
     if (!isSupported) return const [];
     try {
       final result = await _channel.invokeMethod<List<dynamic>>('getSupportedAbis');
@@ -35,16 +63,57 @@ class NativeUpdaterService {
     }
   }
 
-  /// Installs the APK at [path]. Silent when Device Owner, otherwise the
-  /// system shows its install confirmation dialog.
-  static Future<bool> installApk(String path) async {
-    if (!isSupported) return false;
+  /// Reads the APK at [path], or returns null if Android can't read it.
+  Future<ApkDetails?> inspectApk(String path) async {
     try {
-      return await _channel.invokeMethod<bool>('installApk', {'path': path}) ??
-          false;
+      final details = await _channel.invokeMapMethod<String, dynamic>(
+        'inspectApk',
+        {'path': path},
+      );
+      if (details == null) return null;
+      return ApkDetails(
+        isThisApp: details['isThisApp'] == true,
+        isSignedLikeThisApp: details['isSignedLikeThisApp'] == true,
+        versionName: '${details['versionName']}',
+      );
     } catch (e) {
-      _log.warning('installApk failed', e);
-      return false;
+      _log.warning('inspectApk failed', e);
+      return null;
+    }
+  }
+
+  /// Installs the APK at [path] with Android's installer, which asks the user
+  /// unless this app is Device Owner. After a successful update Android ends
+  /// the app, so this usually only returns if nothing was installed.
+  Future<InstallResult> installApk(String path) => _install('installApk', path);
+
+  /// Installs the APK at [path] as root, without Android's own question.
+  Future<InstallResult> installApkAsRoot(String path) =>
+      _install('installApkAsRoot', path);
+
+  Future<InstallResult> _install(String method, String path) async {
+    try {
+      final result = await _channel.invokeMapMethod<String, dynamic>(
+        method,
+        {'path': path},
+      );
+      return InstallResult(
+        InstallOutcome.values.asNameMap()[result?['outcome']] ??
+            InstallOutcome.failed,
+        result?['message'] as String?,
+      );
+    } catch (e) {
+      _log.warning('$method failed', e);
+      return InstallResult(InstallOutcome.failed, '$e');
+    }
+  }
+
+  /// Gives up on an installation that waits for the user.
+  Future<void> cancelInstall() async {
+    try {
+      await _channel.invokeMethod<void>('cancelInstall');
+    } catch (e) {
+      _log.warning('cancelInstall failed', e);
     }
   }
 }

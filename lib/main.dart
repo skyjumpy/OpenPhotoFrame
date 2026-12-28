@@ -139,17 +139,17 @@ class OpenPhotoFrameApp extends StatelessWidget {
           },
         ),
 
-        // Opt-in GitHub self-updater (no-op unless enabled in settings)
+        // Self-updater for the releases of this fork on GitHub
         ChangeNotifierProvider<UpdateService>(
           lazy: false,
           create: (context) {
             final service = UpdateService(
               configProvider: context.read<ConfigProvider>(),
             );
-            service.onUpdateAvailable = (info) {
+            service.onUpdateAvailable = (info) async {
               final navContext = appNavigatorKey.currentContext;
               if (navContext != null) {
-                showUpdateDialog(navContext, info, service);
+                await showUpdateDialog(navContext, info, service, canSkip: true);
               }
             };
             service.start();
