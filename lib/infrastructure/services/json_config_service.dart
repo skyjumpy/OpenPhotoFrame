@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../domain/interfaces/config_provider.dart';
 import '../../domain/models/photo_fit.dart';
+import '../../domain/models/photo_order.dart';
 
 enum ConfigLoadState {
   clean,
@@ -259,6 +260,24 @@ class JsonConfigService extends ConfigProvider {
   @override
   set transitionDurationMs(int value) {
     _config['transition_duration_ms'] = value;
+  }
+
+  @override
+  PhotoOrder get photoOrder =>
+      PhotoOrder.values.asNameMap()[_config['photo_order']] ??
+      PhotoOrder.shuffle;
+
+  @override
+  set photoOrder(PhotoOrder value) {
+    _config['photo_order'] = value.name;
+  }
+
+  @override
+  bool get photoOrderReversed => _config['photo_order_reversed'] ?? false;
+
+  @override
+  set photoOrderReversed(bool value) {
+    _config['photo_order_reversed'] = value;
   }
 
   @override

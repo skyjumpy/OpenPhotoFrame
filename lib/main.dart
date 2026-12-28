@@ -23,7 +23,7 @@ import 'infrastructure/services/local_storage_provider.dart';
 import 'infrastructure/services/native_display_controller.dart';
 import 'infrastructure/services/update_service.dart';
 import 'infrastructure/repositories/hybrid_photo_repository.dart';
-import 'infrastructure/strategies/weighted_freshness_strategy.dart';
+import 'infrastructure/strategies/photo_order_strategy.dart';
 import 'ui/dialogs/update_dialog.dart';
 import 'ui/screens/slideshow_screen.dart';
 
@@ -85,7 +85,8 @@ class OpenPhotoFrameApp extends StatelessWidget {
           create: (_) => ExifMetadataProvider(),
         ),
         Provider<PlaylistStrategy>(
-          create: (_) => WeightedFreshnessStrategy(),
+          create: (_) => PhotoOrderStrategy(config: configProvider),
+          dispose: (_, strategy) => (strategy as PhotoOrderStrategy).dispose(),
         ),
         Provider<DisplayController>(
           create: (_) => NativeDisplayController(),

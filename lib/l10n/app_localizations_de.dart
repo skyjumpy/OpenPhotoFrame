@@ -87,11 +87,57 @@ class AppLocalizationsDe extends AppLocalizations {
   String get transitionDuration => 'Überblendzeit';
 
   @override
+  String get photoOrder => 'Reihenfolge der Fotos';
+
+  @override
+  String get photoOrderShuffle => 'Zufällig';
+
+  @override
+  String get photoOrderShuffleSubtitle =>
+      'Jedes Foto kommt einmal, bevor sich eines wiederholt, neuere meist früher';
+
+  @override
+  String get photoOrderDate => 'Aufnahmedatum';
+
+  @override
+  String get photoOrderDateSubtitle =>
+      'Fehlt das Aufnahmedatum, zählt das Datum im Dateinamen, sonst das der Datei';
+
+  @override
+  String get photoOrderName => 'Dateiname';
+
+  @override
+  String get photoOrderNameSubtitle =>
+      'Zahlen in richtiger Folge: IMG_2 kommt vor IMG_10';
+
+  @override
+  String get photoOrderPlace => 'Ort';
+
+  @override
+  String get photoOrderPlaceSubtitle =>
+      'Fotos vom selben Ort kommen zusammen, Fotos ohne Ort zum Schluss';
+
+  @override
+  String get photoOrderStart => 'Beginnen mit';
+
+  @override
+  String get photoOrderOldestFirst => 'Älteste';
+
+  @override
+  String get photoOrderNewestFirst => 'Neueste';
+
+  @override
+  String get photoOrderAToZ => 'A bis Z';
+
+  @override
+  String get photoOrderZToA => 'Z bis A';
+
+  @override
   String get showNewPhotosFirst => 'Neue Fotos sofort zeigen';
 
   @override
   String get showNewPhotosFirstSubtitle =>
-      'Neu angekommene Bilder kommen zuerst, danach geht es zufällig weiter';
+      'Neu angekommene Bilder kommen zuerst, danach geht es in der gewählten Reihenfolge weiter';
 
   @override
   String get newPhotoDuration => 'Neue Fotos zeigen für je';
