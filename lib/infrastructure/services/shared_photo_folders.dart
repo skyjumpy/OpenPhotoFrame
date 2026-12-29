@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -36,10 +37,42 @@ Future<String> getDcimPath() async => '${(await getStorageRoots()).first}/DCIM';
 /// Android shows no question if the access was already granted.
 Future<bool> requestPhotoAccess() async {
   // Android 12 and older. Newer versions always refuse this one.
-  if (await Permission.storage.request().isGranted) return true;
-  // Android 13 and newer, where the user can also allow only some photos
-  final photos = await Permission.photos.request();
-  return photos.isGranted || photos.isLimited;
+  var isGranted = await Permission.storage.request().isGranted;
+  if (!isGranted) {
+    // Android 13 and newer, where the user can also allow only some photos
+    final photos = await Permission.photos.request();
+    isGranted = photos.isGranted || photos.isLimited;
+  }
+  // Android 10 and newer remove the place from photos without this one. The
+  // slideshow works anyway, so the answer doesn't matter.
+  if (isGranted) await Permission.accessMediaLocation.request();
+  return isGranted;
+}
+
+/// Android only: whether the app still needs [requestFileAccess] to add,
+/// replace and delete files in shared folders. Always false before Android 11,
+/// where Android asks for it when it is needed.
+Future<bool> isFileAccessMissing() async {
+  try {
+    final status = await Permission.manageExternalStorage.status;
+    return !status.isGranted && !status.isRestricted;
+  } on MissingPluginException {
+    return false; // Not on Android
+  }
+}
+
+/// Android only: asks for permission to add, replace and delete files in
+/// shared folders, unless it was already granted.
+///
+/// Since Android 11 this opens a page of Android's settings. Throws a
+/// [PlatformException] if the device has no such page.
+Future<bool> requestFileAccess() async {
+  if (await isFileAccessMissing()) {
+    return await Permission.manageExternalStorage.request().isGranted;
+  }
+  // Newer versions refuse this one, but there the access is not missing
+  return await Permission.storage.request().isGranted ||
+      await Permission.manageExternalStorage.isGranted;
 }
 
 /// Android only: gives [config] a folder if it has no photo source.

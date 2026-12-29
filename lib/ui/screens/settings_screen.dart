@@ -115,6 +115,8 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   TimeOfDay? _lastFridaySaturdayNightStartTime;
   late bool _useNativeScreenOff;
   bool _deviceAdminEnabled = false;
+  bool _isFileAccessMissing = false;
+  bool _canOpenByItself = true;
   
   // Screen orientation setting
   late String _screenOrientation;
@@ -216,6 +218,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     
     // Check Device Admin status
     _checkDeviceAdmin();
+    _checkPermissions();
     
     final nextcloudConfig = WebDavSourceConfig.fromMap(
       config.getSourceConfig('nextcloud_link'),
@@ -319,6 +322,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     // Re-check Device Admin status when app resumes (e.g., after granting permission)
     if (state == AppLifecycleState.resumed) {
       _checkDeviceAdmin();
+      _checkPermissions();
     }
   }
   
@@ -1097,6 +1101,17 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
               value: _autostartOnBoot,
               onChanged: (value) => _change(() => _autostartOnBoot = value),
             ),
+            if (!_canOpenByItself)
+              SettingsRow(
+                title: l10n.openByItself,
+                subtitle: l10n.openByItselfSubtitle,
+                control: SettingsButton(
+                  label: l10n.allow,
+                  onPressed: () => _requestPermission(
+                    Permission.systemAlertWindow.request,
+                  ),
+                ),
+              ),
             SettingsSwitchRow(
               title: l10n.keepAppRunning,
               subtitle: l10n.keepAppRunningSubtitle,
@@ -1262,6 +1277,15 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
       if (_syncType == 'local_folder')
         SettingsPanel(
           children: [
+            if (_isFileAccessMissing)
+              SettingsRow(
+                title: l10n.fileAccess,
+                subtitle: l10n.fileAccessSubtitle,
+                control: SettingsButton(
+                  label: l10n.allow,
+                  onPressed: () => _requestPermission(requestFileAccess),
+                ),
+              ),
             SettingsRow(
               title: l10n.addPhotosTitle,
               subtitle: l10n.addPhotosSubtitle,
@@ -2177,6 +2201,31 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     }
   }
   
+  /// Looks for permissions that only newer versions of Android need.
+  Future<void> _checkPermissions() async {
+    if (!_isAndroid) return;
+    final fileAccessMissing = await isFileAccessMissing();
+    final canOpenByItself = await NativeScreenControlService.canOpenByItself();
+    if (!mounted) return;
+    setState(() {
+      _isFileAccessMissing = fileAccessMissing;
+      _canOpenByItself = canOpenByItself;
+    });
+  }
+
+  /// Runs [request], which opens a page of Android's settings.
+  Future<void> _requestPermission(Future<void> Function() request) async {
+    try {
+      await request();
+    } on PlatformException catch (e) {
+      debugPrint('Could not open the Android settings: $e');
+      if (mounted) {
+        _showMessage(AppLocalizations.of(context)!.permissionPageMissing);
+      }
+    }
+    await _checkPermissions();
+  }
+
   Future<void> _requestDeviceAdmin() async {
     await NativeScreenControlService.requestDeviceAdmin();
     // Check again after a delay (user might grant permission)

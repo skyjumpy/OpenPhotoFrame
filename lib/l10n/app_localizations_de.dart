@@ -811,4 +811,25 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAppDisconnect => 'Alle trennen';
+
+  @override
+  String get allow => 'Erlauben';
+
+  @override
+  String get openByItself => 'Von selbst öffnen';
+
+  @override
+  String get openByItselfSubtitle =>
+      'Das blockiert Android bisher. Die Diashow braucht es, um nach dem Einschalten, am Morgen und nach Updates zu starten. Android nennt es „Über anderen Apps einblenden“.';
+
+  @override
+  String get fileAccess => 'Fotos empfangen und löschen';
+
+  @override
+  String get fileAccessSubtitle =>
+      'Android lässt die App die Fotos bisher nur ansehen. Erlaube den Zugriff auf alle Dateien.';
+
+  @override
+  String get permissionPageMissing =>
+      'Dieses Gerät hat dafür keine Einstellungsseite. Die Erlaubnis lässt sich am Computer mit ADB erteilen, siehe README auf GitHub.';
 }

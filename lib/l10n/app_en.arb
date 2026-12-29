@@ -377,5 +377,11 @@
   "addPhotosAppHint": "On Android phones it is even easier with the app “Send to frame”. The page behind the code helps to set it up.",
   "phoneApp": "App “Send to frame”",
   "phoneAppSubtitle": "Connected phones can send photos at any time. Disconnecting applies to all phones.",
-  "phoneAppDisconnect": "Disconnect all"
+  "phoneAppDisconnect": "Disconnect all",
+  "allow": "Allow",
+  "openByItself": "Open by itself",
+  "openByItselfSubtitle": "Android blocks this so far. The slideshow needs it to open after switching on, in the morning and after updates. Android calls it “Display over other apps”.",
+  "fileAccess": "Receive and delete photos",
+  "fileAccessSubtitle": "Android only lets the app look at the photos so far. Allow access to all files.",
+  "permissionPageMissing": "This device has no settings page for that. The permission can be granted from a computer with ADB, see the README on GitHub."
 }

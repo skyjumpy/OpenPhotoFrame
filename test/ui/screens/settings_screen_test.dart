@@ -167,7 +167,7 @@ void main() {
       const MethodChannel('flutter.baseflow.com/permissions/methods'),
       (call) async => call.method == 'requestPermissions'
           ? {for (final id in call.arguments as List) id: answer.index}
-          : null,
+          : PermissionStatus.restricted.index, // As before Android 11
     );
   }
 
@@ -226,6 +226,52 @@ void main() {
     await tap(tester, find.text('Back to slideshow'));
     expect(config.customPhotoPath, isNull);
   });
+
+  testWidgets('permissions that newer Android versions need are offered', (
+    tester,
+  ) async {
+    const permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
+    const screenControl = MethodChannel(
+      'io.github.micw.openphotoframe/screen_control',
+    );
+    final messenger = tester.binding.defaultBinaryMessenger;
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(permissions, null);
+      messenger.setMockMethodCallHandler(screenControl, null);
+    });
+    final granted = <int>{};
+    var hasSettingsPage = false;
+    messenger.setMockMethodCallHandler(permissions, (call) async {
+      if (call.method == 'checkPermissionStatus') {
+        return granted.contains(call.arguments) ? 1 : 0;
+      }
+      if (!hasSettingsPage) throw PlatformException(code: 'error');
+      granted.addAll((call.arguments as List).cast<int>());
+      return {for (final id in call.arguments as List) id: 1};
+    });
+    messenger.setMockMethodCallHandler(
+      screenControl,
+      (call) async => call.method == 'canOpenByItself'
+          ? granted.contains(Permission.systemAlertWindow.value)
+          : null,
+    );
+    await openSettings(tester, MemoryConfig()..customPhotoPath = '/photos');
+
+    await tap(tester, find.text('Photo source'));
+    await tap(tester, find.text('Allow'));
+    expect(find.textContaining('with ADB'), findsOneWidget);
+    expect(find.text('Receive and delete photos'), findsOneWidget);
+
+    hasSettingsPage = true;
+    await tap(tester, find.text('Allow'));
+    expect(granted, contains(Permission.manageExternalStorage.value));
+    expect(find.text('Receive and delete photos'), findsNothing);
+
+    await tap(tester, find.text('Device'));
+    expect(find.text('Open by itself'), findsOneWidget);
+    await tap(tester, find.text('Allow'));
+    expect(find.text('Open by itself'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   for (final size in const [
     Size(1920, 1080),

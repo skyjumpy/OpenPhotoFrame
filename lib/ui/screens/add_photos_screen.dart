@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -13,6 +12,7 @@ import '../../infrastructure/services/home_network.dart';
 import '../../infrastructure/services/native_storage_service.dart';
 import '../../infrastructure/services/phone_app_receiver.dart';
 import '../../infrastructure/services/photo_upload_server.dart';
+import '../../infrastructure/services/shared_photo_folders.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/settings_controls.dart';
 
@@ -106,12 +106,16 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
     if (mounted) setState(() => _isLoading = false);
   }
 
-  /// Shared folders need a permission on Android 10 and older.
+  /// Shared folders need a permission.
   Future<bool> _ensureWritable(Directory folder) async {
     if (await _isWritable(folder)) return true;
     if (!Platform.isAndroid) return false;
-    return await Permission.storage.request().isGranted &&
-        await _isWritable(folder);
+    try {
+      return await requestFileAccess() && await _isWritable(folder);
+    } on PlatformException catch (e) {
+      _log.warning('Cannot ask for access to files', e);
+      return false;
+    }
   }
 
   Future<bool> _isWritable(Directory folder) async {

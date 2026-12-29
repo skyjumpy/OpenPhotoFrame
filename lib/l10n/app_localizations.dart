@@ -1447,6 +1447,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Disconnect all'**
   String get phoneAppDisconnect;
+
+  /// No description provided for @allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allow;
+
+  /// No description provided for @openByItself.
+  ///
+  /// In en, this message translates to:
+  /// **'Open by itself'**
+  String get openByItself;
+
+  /// No description provided for @openByItselfSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Android blocks this so far. The slideshow needs it to open after switching on, in the morning and after updates. Android calls it “Display over other apps”.'**
+  String get openByItselfSubtitle;
+
+  /// No description provided for @fileAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive and delete photos'**
+  String get fileAccess;
+
+  /// No description provided for @fileAccessSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Android only lets the app look at the photos so far. Allow access to all files.'**
+  String get fileAccessSubtitle;
+
+  /// No description provided for @permissionPageMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no settings page for that. The permission can be granted from a computer with ADB, see the README on GitHub.'**
+  String get permissionPageMissing;
 }
 
 class _AppLocalizationsDelegate

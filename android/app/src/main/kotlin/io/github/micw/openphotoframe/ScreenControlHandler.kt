@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -79,6 +80,9 @@ class ScreenControlHandler(private val context: Context) {
                     wakeScreenNow()
                     result.success(true)
                 }
+                "canOpenByItself" -> {
+                    result.success(canOpenByItself())
+                }
                 "isScreenOn" -> {
                     result.success(powerManager.isInteractive)
                 }
@@ -88,6 +92,15 @@ class ScreenControlHandler(private val context: Context) {
             }
         }
     }
+
+    /**
+     * Whether the receivers of this app may open the slideshow while it is in
+     * the background. Android 10 and newer ignore that without a permission.
+     */
+    private fun canOpenByItself(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            Settings.canDrawOverlays(context) ||
+            devicePolicyManager.isDeviceOwnerApp(context.packageName)
 
     /**
      * Check if Device Admin is enabled for this app.
@@ -134,7 +147,7 @@ class ScreenControlHandler(private val context: Context) {
         } catch (e: Exception) {
             // Fallback to general Security settings if direct access fails
             Log.w(TAG, "Could not open Device Admin settings directly, falling back to Security settings", e)
-            val intent = Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS).apply {
+            val intent = Intent(Settings.ACTION_SECURITY_SETTINGS).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)

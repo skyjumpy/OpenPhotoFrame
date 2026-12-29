@@ -113,6 +113,16 @@ class NativeScreenControlService {
     }
   }
   
+  /// Whether Android lets the app open while it is in the background: after
+  /// switching on, in the morning and after an update.
+  static Future<bool> canOpenByItself() async {
+    try {
+      return await _channel.invokeMethod<bool>('canOpenByItself') ?? true;
+    } on MissingPluginException {
+      return true; // Not on Android
+    }
+  }
+
   /// Check if the screen is currently on.
   static Future<bool> isScreenOn() async {
     if (!isSupported) return true;

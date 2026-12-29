@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_photo_frame/infrastructure/services/json_config_service.dart';
 import 'package:open_photo_frame/infrastructure/services/shared_photo_folders.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class _MemoryConfig extends JsonConfigService {
   int saves = 0;
@@ -61,5 +63,56 @@ void main() {
     expect(config.activeSourceType, 'nextcloud_link');
     expect(config.customPhotoPath, isNull);
     expect(config.saves, 0);
+  });
+
+  group('access to files', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late List<Permission> requested;
+
+    void answer(Map<Permission, PermissionStatus> before,
+        [Map<Permission, PermissionStatus> after = const {}]) {
+      requested = [];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        int statusOf(int id, Map<Permission, PermissionStatus> statuses) =>
+            (statuses[Permission.byValue(id)] ?? PermissionStatus.denied).index;
+        if (call.method == 'checkPermissionStatus') {
+          return statusOf(call.arguments as int, before);
+        }
+        final ids = (call.arguments as List).cast<int>();
+        requested.addAll(ids.map(Permission.byValue));
+        return {for (final id in ids) id: statusOf(id, {...before, ...after})};
+      });
+    }
+
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    test('before Android 11 only the storage permission is needed', () async {
+      answer(
+        {Permission.manageExternalStorage: PermissionStatus.restricted},
+        {Permission.storage: PermissionStatus.granted},
+      );
+      expect(await isFileAccessMissing(), isFalse);
+      expect(await requestFileAccess(), isTrue);
+      expect(requested, [Permission.storage]);
+    });
+
+    test('newer versions need access to all files', () async {
+      answer(
+        {Permission.storage: PermissionStatus.granted},
+        {Permission.manageExternalStorage: PermissionStatus.granted},
+      );
+      expect(await isFileAccessMissing(), isTrue);
+      expect(await requestFileAccess(), isTrue);
+      expect(requested, [Permission.manageExternalStorage]);
+    });
+
+    test('the place of photos is asked for, but not necessary', () async {
+      answer({}, {Permission.storage: PermissionStatus.granted});
+      expect(await requestPhotoAccess(), isTrue);
+      expect(requested, [Permission.storage, Permission.accessMediaLocation]);
+    });
   });
 }
