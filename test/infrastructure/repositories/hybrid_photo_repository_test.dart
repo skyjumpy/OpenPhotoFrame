@@ -65,6 +65,12 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   PhotoOrder get photoOrder => PhotoOrder.shuffle;
 
   @override
+  double getPhotoPosition(String path) => 0;
+
+  @override
+  void setPhotoPosition(String path, double value) {}
+
+  @override
   set photoOrder(PhotoOrder value) {}
 
   @override

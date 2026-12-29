@@ -21,6 +21,7 @@ import '../../domain/models/photo_fit.dart';
 import '../../domain/models/photo_pair.dart';
 import '../../domain/models/slide_duration.dart';
 import '../widgets/photo_actions_menu.dart';
+import '../widgets/photo_review_bar.dart';
 import '../widgets/photo_slide.dart';
 import '../widgets/slide_video.dart';
 import '../widgets/still_image.dart';
@@ -52,6 +53,10 @@ List<DeviceOrientation> _getDeviceOrientations(String orientation) {
   }
 }
 
+/// Ends the review of new photos when nobody touches the screen anymore, so that
+/// an unattended frame always returns to the slideshow.
+const reviewIdleTimeout = Duration(minutes: 3);
+
 class SlideshowScreen extends StatefulWidget {
   const SlideshowScreen({
     super.key,
@@ -78,6 +83,13 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   // True while the menu for the current photo is open (no auto-advance)
   bool _isMenuOpen = false;
+
+  // The photo a finger is moving up or down right now (no auto-advance). The
+  // position is stored once the finger is lifted.
+  bool _isMoving = false;
+  ({String path, double position})? _movedPhoto;
+
+  Timer? _reviewTimer;
 
   // Custom Stack for Transitions
   final List<_SlideItem> _slides = [];
@@ -469,7 +481,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     final photos = _photosOnScreen;
     final next = photos.length > 1 && photos.any(service.containsPhoto)
         ? photos.firstWhere(service.containsPhoto)
-        : service.nextPhoto();
+        : service.replaceMissing();
     if (next != null) {
       _transitionTo(next);
       if (!_isPaused) _startTimer();
@@ -489,8 +501,15 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   void _startTimer() {
     _timer?.cancel();
-    // Restarted by _onZoomEnd or _openPhotoMenu
-    if (_isZoomed || _isMenuOpen) return;
+    // Restarted by _onZoomEnd, _openPhotoMenu or _onMoveEnd
+    if (_isZoomed || _isMenuOpen || _isMoving) return;
+    if (context.read<PhotoService>().isReviewing) {
+      // The user decides when the next photo comes
+      _timer = null;
+      _updateVideo();
+      _prepareNextSlide();
+      return;
+    }
     // One-shot timer that is re-armed once the next photo is on screen. With a
     // periodic timer and a short duration, a photo that takes longer to decode
     // than the slide duration would be superseded before it is ever shown.
@@ -546,6 +565,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _updateVideo();
   }
 
+  /// True if the slideshow is running, or the user looks through the new photos.
+  bool get _isActive =>
+      _timer != null ||
+      (context.read<PhotoService>().isReviewing && !_isZoomed && !_isMenuOpen);
+
   /// Starts, pauses or closes the video of the current slide, depending on
   /// whether the slideshow is running and visible.
   void _updateVideo() {
@@ -555,7 +579,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     if (_isPaused || _isDisplayOff) {
       // Don't occupy the video decoder all night. Starts over afterwards.
       if (slide.video != null) setState(() => _releaseVideo(slide));
-    } else if (_timer == null) {
+    } else if (!_isActive) {
       slide.video?.pause();
     } else if (slide.video == null) {
       final video = slide.video = SlideVideo(
@@ -590,7 +614,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     final current = _slides.lastOrNull;
     // Loading during a transition would make it stutter
     if (current == null || !current.isSettled) return;
-    if (_timer == null || _isPaused || _isDisplayOff) return;
+    if (!_isActive || _isPaused || _isDisplayOff) return;
 
     final service = context.read<PhotoService>();
     final photo = service.peekNextPhoto();
@@ -699,6 +723,70 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     if (!_isPaused) _startTimer();
   }
 
+  void _onMoveStart() {
+    _isMoving = true;
+    _stopTimer();
+    _transitionId++; // Drop a photo change that is still loading
+  }
+
+  void _onMove(PhotoEntry photo, double position) => setState(
+    () => _movedPhoto = (path: photo.file.path, position: position),
+  );
+
+  /// Stores where the photo was moved to
+  void _onMoveEnd() {
+    _isMoving = false;
+    final moved = _movedPhoto;
+    _movedPhoto = null;
+    if (moved != null) {
+      final config = context.read<ConfigProvider>();
+      config.setPhotoPosition(moved.path, moved.position);
+      config.save();
+    }
+    if (!_isPaused) _startTimer();
+  }
+
+  double _positionOf(PhotoEntry photo, ConfigProvider config) {
+    final moved = _movedPhoto;
+    return moved != null && moved.path == photo.file.path
+        ? moved.position
+        : config.getPhotoPosition(photo.file.path);
+  }
+
+  /// Stops the slideshow and shows the photo that arrived last. From there the
+  /// user can go through the earlier ones.
+  Future<void> _startReview() async {
+    if (!mounted) return;
+    final service = context.read<PhotoService>();
+    await service.startReview();
+    if (!mounted) return;
+    _stopTimer();
+    _releasePrepared();
+    _restartReviewTimer();
+    final photo = service.nextPhoto();
+    if (photo != null) unawaited(_transitionTo(photo));
+    setState(() {});
+  }
+
+  void _restartReviewTimer() {
+    _reviewTimer?.cancel();
+    if (!context.read<PhotoService>().isReviewing) return;
+    _reviewTimer = Timer(
+      reviewIdleTimeout,
+      // The menu closes by itself. Photos may just be arriving from a phone.
+      () => _isMenuOpen ? _restartReviewTimer() : _endReview(),
+    );
+  }
+
+  void _endReview() {
+    _reviewTimer?.cancel();
+    context.read<PhotoService>().endReview();
+    setState(() {});
+    if (_isPaused) return;
+    _startTimer();
+    _showNewPhotosIfWaiting();
+  }
+
   /// Opens the menu with everything that can be done with [photo], which is
   /// one of the photos on screen.
   Future<void> _openPhotoMenu(PhotoEntry photo) async {
@@ -749,6 +837,12 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           label: isFilled ? l10n.showWholePhoto : l10n.fillScreen,
           onSelected: () => _togglePhotoFit(slide, photo),
         ),
+      if (!context.read<PhotoService>().isReviewing)
+        PhotoAction(
+          icon: Icons.photo_library_outlined,
+          label: l10n.reviewNewPhotos,
+          onSelected: _startReview,
+        ),
       if (context.read<PhotoService>().canReceivePhotos)
         PhotoAction(
           icon: Icons.qr_code_2,
@@ -788,15 +882,19 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     );
   }
 
-  /// Shows the QR code for sending photos from a phone.
+  /// Shows the QR code for sending photos from a phone, and then the new photos
+  /// if the user wants to look through them.
   Future<void> _openAddPhotos() async {
     if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const AddPhotosScreen()),
+    final review = await Navigator.of(context).push(
+      MaterialPageRoute<bool>(builder: (context) => const AddPhotosScreen()),
     );
+    if (review ?? false) await _startReview();
   }
 
   void _openSettings() {
+    // Too easy to hit by accident while moving photos
+    if (context.read<PhotoService>().isReviewing) return;
     _stopTimer(); // Stop auto-advance while in settings
     _releasePrepared(); // The settings may change what comes next
     
@@ -1100,6 +1198,14 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
         isPaired: _partnerOf(slide) != null,
       );
 
+  bool _canMove(_SlideItem slide, PhotoEntry photo, ConfigProvider config) =>
+      hiddenPhotoHeight(
+        aspectRatio: slide.aspectRatioOf(photo),
+        area: _photoAreaSize(isPaired: _partnerOf(slide) != null),
+        fit: _fitOf(slide, photo, config),
+      ) >
+      0;
+
   /// Switches one photo between filling the screen and being shown whole
   Future<void> _togglePhotoFit(_SlideItem slide, PhotoEntry photo) async {
     if (!mounted) return;
@@ -1164,6 +1270,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     KeepAliveService.stopService();
     
     _timer?.cancel();
+    _reviewTimer?.cancel();
     _photosSubscription?.cancel();
     _scheduleSubscription?.cancel();
     _scheduleTimer?.cancel();
@@ -1229,8 +1336,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     }
 
     final partner = _partnerOf(_slides.last);
+    final service = context.read<PhotoService>();
     return Scaffold(
-      body: Stack(
+      body: Listener(
+        onPointerDown: (_) => _restartReviewTimer(),
+        child: Stack(
         fit: StackFit.expand,
         children: [
           // 1. Content Layer (Custom Stack)
@@ -1310,6 +1420,12 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               partnerFit: partner == null
                   ? PhotoFit.whole
                   : _fitOf(_slides.last, partner, config),
+              position: _positionOf(_slides.last.photo, config),
+              partnerPosition:
+                  partner == null ? 0 : _positionOf(partner, config),
+              onMoveStart: _onMoveStart,
+              onMove: _onMove,
+              onMoveEnd: _onMoveEnd,
               onNext: () => _manualNavigation(true),
               onPrevious: () => _manualNavigation(false),
               onOpenSettings: _openSettings,
@@ -1319,7 +1435,17 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             ),
           ),
           
-          // 5. Black overlay when display is "off" (for LCD displays)
+          // 5. What the user needs while looking through the new photos
+          if (service.isReviewing)
+            PhotoReviewBar(
+              arrival: service.arrivalOf(_slides.last.photo),
+              canMove: _photosOnScreen.any(
+                (photo) => _canMove(_slides.last, photo, config),
+              ),
+              onDone: _endReview,
+            ),
+
+          // 6. Black overlay when display is "off" (for LCD displays)
           // Uses IgnorePointer so touch events pass through to the layer below
           if (_isDisplayOff)
             Positioned.fill(
@@ -1328,6 +1454,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               ),
             ),
         ],
+        ),
       ),
     );
   }
@@ -1352,6 +1479,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           screenSize: areaSize,
           blurBorders: config.blurBorders,
           fit: _fitOf(slide, photo, config),
+          position: _positionOf(photo, config),
           video: slide.video,
         ),
     ], gapColor: Colors.black);

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../domain/interfaces/config_provider.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../domain/models/photo_fit.dart';
 import '../../domain/models/photo_pair.dart';
@@ -13,6 +14,9 @@ import 'photo_slide.dart';
 /// long press anywhere for the actions of the photo.
 ///
 /// Videos can't be zoomed.
+///
+/// Not zoomed, and the photo is too high for its area: swipe up or down to move
+/// it. This also works for videos.
 ///
 /// Zoomed: drag to move around, pinch to change the zoom, tap to zoom out.
 /// After [idleTimeout] without a touch the photo zooms out by itself, so an
@@ -37,6 +41,11 @@ class PhotoZoomLayer extends StatefulWidget {
     this.fit = PhotoFit.whole,
     this.partner,
     this.partnerFit = PhotoFit.whole,
+    this.position = 0,
+    this.partnerPosition = 0,
+    this.onMoveStart,
+    this.onMove,
+    this.onMoveEnd,
     this.idleTimeout = const Duration(minutes: 1),
   });
 
@@ -53,6 +62,21 @@ class PhotoZoomLayer extends StatefulWidget {
   /// Shown on the right half of the screen, while [photo] is on the left one.
   final PhotoEntry? partner;
   final PhotoFit partnerFit;
+
+  /// Which part of a photo that is too high is visible, see
+  /// [ConfigProvider.getPhotoPosition].
+  final double position;
+  final double partnerPosition;
+
+  /// Called when a finger starts to move a photo up or down.
+  final VoidCallback? onMoveStart;
+
+  /// Called with the new position of the photo while it is moved.
+  final void Function(PhotoEntry photo, double position)? onMove;
+
+  /// Called when the finger is lifted. Like [onZoomEnd] it may be called during
+  /// build.
+  final VoidCallback? onMoveEnd;
 
   final VoidCallback onNext;
   final VoidCallback onPrevious;
@@ -112,6 +136,12 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
   double _lastGestureScale = 1.0;
   Offset _lastFocalPoint = Offset.zero;
   Offset _doubleTapPosition = Offset.zero;
+  Offset _downPosition = Offset.zero;
+
+  // The photo that is being moved up or down, with its position. Kept here,
+  // because several moves can come before the next build.
+  PhotoEntry? _movedPhoto;
+  double _movedPosition = 0;
 
   Timer? _idleTimer;
 
@@ -149,6 +179,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
         oldWidget.partner?.file.path != widget.partner?.file.path) {
       // Fingers still on the screen must not zoom the new photo
       _ignoreGesture = _pointerCount > 0;
+      _endMove();
       _endZoom();
     }
   }
@@ -168,6 +199,17 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
 
   PhotoFit get _fit => _isPartnerZoomed ? widget.partnerFit : widget.fit;
 
+  double _positionOf(PhotoEntry photo) => identical(photo, widget.partner)
+      ? widget.partnerPosition
+      : widget.position;
+
+  /// By how much [photo] can be moved up and down at its normal size.
+  double _hiddenHeight(PhotoEntry photo) => hiddenPhotoHeight(
+    aspectRatio: photo.aspectRatio,
+    area: _cell,
+    fit: identical(photo, widget.partner) ? widget.partnerFit : widget.fit,
+  );
+
   bool _isOnPartner(Offset position) =>
       widget.partner != null && position.dx > _viewport.width / 2;
 
@@ -180,9 +222,10 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
 
   /// Where the photo is at its normal size, relative to the screen center.
   Offset get _homeOffset {
-    if (widget.partner == null) return Offset.zero;
+    final dy = -_positionOf(_photo) * _hiddenHeight(_photo) / 2;
+    if (widget.partner == null) return Offset(0, dy);
     final distance = (_viewport.width + _pairGap) / 4;
-    return Offset(_isPartnerZoomed ? distance : -distance, 0);
+    return Offset(_isPartnerZoomed ? distance : -distance, dy);
   }
 
   /// Starts to zoom the photo at [position].
@@ -237,7 +280,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
   /// Size of the whole photo at its normal scale, including the cropped parts
   /// if it fills the screen or its half.
   Size get _photoSize {
-    final aspectRatio = _aspectRatio;
+    final aspectRatio = _aspectRatio ?? _photo.aspectRatio;
     final cell = _cell;
     if (aspectRatio == null || cell.isEmpty) return cell;
     final isWiderThanCell = aspectRatio > cell.aspectRatio;
@@ -304,6 +347,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
   void _onPointerDown(PointerDownEvent event) {
     if (_pointerCount == 0) {
       _multiTouch = false;
+      _downPosition = event.localPosition;
       _ignoreGesture = false;
     }
     _pointerCount++;
@@ -343,10 +387,48 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
     _animation.stop();
     _lastGestureScale = 1.0;
     _lastFocalPoint = details.localFocalPoint;
+    _startMove(details.localFocalPoint);
+  }
+
+  /// Starts to move the photo if the finger, now at [position], went more up or
+  /// down than sideways.
+  void _startMove(Offset position) {
+    if (_isZoomed || _multiTouch || _ignoreGesture || widget.onMove == null) {
+      return;
+    }
+    final way = position - _downPosition;
+    if (way.dy.abs() <= way.dx.abs()) return;
+    final photo = _isOnPartner(_downPosition) ? widget.partner! : widget.photo;
+    if (_hiddenHeight(photo) == 0) return;
+    _movedPhoto = photo;
+    _movedPosition = _positionOf(photo);
+    widget.onMoveStart?.call();
+  }
+
+  void _move(double distance) {
+    final photo = _movedPhoto!;
+    final hiddenHeight = _hiddenHeight(photo);
+    if (hiddenHeight == 0) return; // The screen was turned
+    _movedPosition =
+        (_movedPosition - 2 * distance / hiddenHeight).clamp(-1.0, 1.0);
+    widget.onMove!(photo, _movedPosition);
+  }
+
+  /// Returns false if no photo was being moved.
+  bool _endMove() {
+    if (_movedPhoto == null) return false;
+    _movedPhoto = null;
+    widget.onMoveEnd?.call();
+    return true;
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
     if (_ignoreGesture) return;
+    if (_movedPhoto != null) {
+      _move(details.localFocalPoint.dy - _lastFocalPoint.dy);
+      _lastFocalPoint = details.localFocalPoint;
+      return;
+    }
     if (!_isZoomed) {
       // A single finger is a swipe, and pinching in does nothing at this size
       if (details.pointerCount < 2 || details.scale <= 1.0) return;
@@ -368,6 +450,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
   }
 
   void _onScaleEnd(ScaleEndDetails details) {
+    if (_endMove()) return;
     if (_ignoreGesture) return;
     if (_isZoomed) {
       if (_scale < _snapBackScale) {

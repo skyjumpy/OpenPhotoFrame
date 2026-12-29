@@ -81,6 +81,9 @@ void main() {
     service.pairPortraitPhotos = true;
     service.setPhotoFit(first.path, PhotoFit.whole);
     service.setPhotoFit(second.path, PhotoFit.fill);
+    expect(service.getPhotoPosition(first.path), 0);
+    service.setPhotoPosition(first.path, -1);
+    service.setPhotoPosition(second.path, 0.25);
     await service.save();
 
     service = createService();
@@ -90,7 +93,13 @@ void main() {
     expect(service.getPhotoFit(first.path), PhotoFit.whole);
     expect(service.getPhotoFit(second.path), PhotoFit.fill);
 
+    expect(service.getPhotoPosition(first.path), -1);
+    expect(service.getPhotoPosition(second.path), 0.25);
+
     first.deleteSync();
+    service.setPhotoPosition(second.path, 0);
+    expect(service.getPhotoPosition(first.path), 0);
+    expect(service.getPhotoPosition(second.path), 0);
     service.setPhotoFit(second.path, null);
     expect(service.getPhotoFit(first.path), isNull);
     expect(service.getPhotoFit(second.path), isNull);

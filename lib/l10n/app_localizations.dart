@@ -1376,6 +1376,36 @@ abstract class AppLocalizations {
   /// **'The photo could not be deleted. The app may not be allowed to change files in this folder.'**
   String get deletePhotoFailed;
 
+  /// No description provided for @reviewNewPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Look through new photos'**
+  String get reviewNewPhotos;
+
+  /// No description provided for @reviewArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived: {time}'**
+  String reviewArrived(String time);
+
+  /// No description provided for @reviewSwipeSideways.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe sideways: next photo'**
+  String get reviewSwipeSideways;
+
+  /// No description provided for @reviewSwipeUpDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe up or down: move the photo'**
+  String get reviewSwipeUpDown;
+
+  /// No description provided for @reviewDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get reviewDone;
+
   /// No description provided for @addPhotos.
   ///
   /// In en, this message translates to:

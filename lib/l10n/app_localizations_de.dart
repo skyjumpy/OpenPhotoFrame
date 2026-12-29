@@ -756,6 +756,24 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Foto konnte nicht gelöscht werden. Möglicherweise darf die App in diesem Ordner nichts ändern.';
 
   @override
+  String get reviewNewPhotos => 'Neue Fotos durchsehen';
+
+  @override
+  String reviewArrived(String time) {
+    return 'Angekommen: $time';
+  }
+
+  @override
+  String get reviewSwipeSideways => 'Seitlich wischen: nächstes Foto';
+
+  @override
+  String get reviewSwipeUpDown =>
+      'Hoch oder runter wischen: Ausschnitt verschieben';
+
+  @override
+  String get reviewDone => 'Fertig';
+
+  @override
   String get addPhotos => 'Fotos hinzufügen';
 
   @override

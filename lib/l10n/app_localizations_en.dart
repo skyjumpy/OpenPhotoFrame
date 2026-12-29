@@ -750,6 +750,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'The photo could not be deleted. The app may not be allowed to change files in this folder.';
 
   @override
+  String get reviewNewPhotos => 'Look through new photos';
+
+  @override
+  String reviewArrived(String time) {
+    return 'Arrived: $time';
+  }
+
+  @override
+  String get reviewSwipeSideways => 'Swipe sideways: next photo';
+
+  @override
+  String get reviewSwipeUpDown => 'Swipe up or down: move the photo';
+
+  @override
+  String get reviewDone => 'Done';
+
+  @override
   String get addPhotos => 'Add photos';
 
   @override

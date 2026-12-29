@@ -352,6 +352,18 @@
   "deletePhotoConfirm": "Delete",
   "deletePhotoFailed": "The photo could not be deleted. The app may not be allowed to change files in this folder.",
   
+  "reviewNewPhotos": "Look through new photos",
+  "reviewArrived": "Arrived: {time}",
+  "@reviewArrived": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewSwipeSideways": "Swipe sideways: next photo",
+  "reviewSwipeUpDown": "Swipe up or down: move the photo",
+  "reviewDone": "Done",
   "addPhotos": "Add photos",
   "addPhotosTitle": "Send photos from a phone",
   "addPhotosSubtitle": "Scan a QR code and choose photos, without an app or an account",

@@ -37,6 +37,11 @@ abstract class ConfigProvider extends ChangeNotifier {
   /// The choice made for a single photo, or null if it follows the setting.
   PhotoFit? getPhotoFit(String path);
   void setPhotoFit(String path, PhotoFit? value);
+
+  /// Which part of a photo that is too high for the screen is visible, from -1
+  /// (its top) to 1 (its bottom). 0 is the center.
+  double getPhotoPosition(String path);
+  void setPhotoPosition(String path, double value);
   
   // Sync settings
   int get syncIntervalMinutes; // 0 = disabled, otherwise interval in minutes

@@ -312,16 +312,33 @@ class JsonConfigService extends ConfigProvider {
   }
 
   @override
-  void setPhotoFit(String path, PhotoFit? value) {
-    final fits = Map<String, dynamic>.from(_config['photo_fits'] ?? {});
+  void setPhotoFit(String path, PhotoFit? value) =>
+      _setForPhoto('photo_fits', path, value?.name);
+
+  @override
+  double getPhotoPosition(String path) {
+    final positions = _config['photo_positions'] as Map<String, dynamic>?;
+    final value = positions?[path];
+    return value is num ? value.toDouble().clamp(-1.0, 1.0) : 0;
+  }
+
+  @override
+  void setPhotoPosition(String path, double value) {
+    final rounded = (value * 1000).round() / 1000;
+    _setForPhoto('photo_positions', path, rounded == 0 ? null : rounded);
+  }
+
+  /// Stores what was chosen for a single photo. Null removes the choice.
+  void _setForPhoto(String key, String path, Object? value) {
+    final choices = Map<String, dynamic>.from(_config[key] ?? {});
     // Forget photos that were deleted since the last choice
-    fits.removeWhere((other, _) => !File(other).existsSync());
+    choices.removeWhere((other, _) => !File(other).existsSync());
     if (value == null) {
-      fits.remove(path);
+      choices.remove(path);
     } else {
-      fits[path] = value.name;
+      choices[path] = value;
     }
-    _config['photo_fits'] = fits;
+    _config[key] = choices;
   }
 
   // Sync settings

@@ -10,6 +10,7 @@ import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../domain/models/photo_fit.dart';
 import '../../domain/models/photo_order.dart';
+import 'photo_review.dart';
 import 'photo_shape_reader.dart';
 
 /// Factory function type that creates a SyncProvider from current config
@@ -98,6 +99,9 @@ class PhotoService extends ChangeNotifier {
   String? _knownSource;
   bool _isReinitializing = false;
   bool _isShowingNewPhoto = false;
+
+  // While it is there, it decides what comes next instead of everything above
+  PhotoReview? _review;
   final _photosChangedController = StreamController<void>.broadcast();
   StreamSubscription? _repositorySubscription;
 
@@ -144,6 +148,7 @@ class PhotoService extends ChangeNotifier {
     _repositorySubscription = _repository.onPhotosChanged.listen((_) {
       _detectNewPhotos();
       _removeMissingFromHistory();
+      _review?.update(_repository.photos);
       _photosChangedController.add(null);
     });
     await _repository.initialize();
@@ -285,6 +290,7 @@ class PhotoService extends ChangeNotifier {
     _history.clear();
     _historyIndex = -1;
     _upcoming = null;
+    _review = null;
     _isShowingNewPhoto = false;
     _log.info("Slideshow state reset");
   }
@@ -399,8 +405,42 @@ class PhotoService extends ChangeNotifier {
     }
   }
 
+  /// True between [startReview] and [endReview].
+  bool get isReviewing => _review != null;
+
+  /// From now on [nextPhoto] and [previousPhoto] go through all photos by the
+  /// time they arrived, the latest first, and return null at either end. The
+  /// normal order is not touched and continues after [endReview].
+  Future<void> startReview() async {
+    // Photos sent a moment ago may not have been found yet
+    await _repository.refresh();
+    final photos = _repository.photos;
+    final arrivals = await readArrivals([for (final p in photos) p.file.path]);
+    _isShowingNewPhoto = false;
+    // The photos may have changed in the meantime
+    _review = PhotoReview(photos, arrivals, readShape: _readShape)
+      ..update(_repository.photos);
+  }
+
+  void endReview() => _review = null;
+
+  /// When [photo] arrived on this device. Only known during a review.
+  DateTime? arrivalOf(PhotoEntry photo) => _review?.arrivalOf(photo);
+
+  /// A photo seen in the review does not have to be shown as a new one again.
+  PhotoEntry? _reviewed(PhotoEntry? photo) {
+    if (photo == null) return null;
+    bool isIt(PhotoEntry other) => other.file.path == photo.file.path;
+    _newPhotos.removeWhere(isIt);
+    if (!(_upcomingNew?.update((p) => isIt(p) ? null : p) ?? true)) {
+      _upcomingNew = null;
+    }
+    return photo;
+  }
+
   /// Returns the next newly arrived picture, or null if none is waiting.
   PhotoEntry? nextNewPhoto() {
+    if (isReviewing) return null;
     final step = _chooseNewStep();
     if (step == null) return null;
     _upcomingNew = null;
@@ -432,6 +472,8 @@ class PhotoService extends ChangeNotifier {
   }
 
   PhotoEntry? nextPhoto() {
+    if (_review case final review?) return _reviewed(review.next());
+
     // 1. If we are in the past, move forward in history
     if (_historyIndex < _history.length - 1) {
       _historyIndex++;
@@ -454,10 +496,18 @@ class PhotoService extends ChangeNotifier {
   /// then. Does not move on, so that the photo can be loaded in advance.
   /// [partnerFor] can be asked for it, too.
   PhotoEntry? peekNextPhoto() {
+    if (_review case final review?) return review.peekNext();
     if (_historyIndex < _history.length - 1) {
       return _history[_historyIndex + 1].photo;
     }
     return (_chooseNewStep() ?? _chooseStep())?.photo;
+  }
+
+  /// What to show when the photo on screen is gone. May be called again before
+  /// the new one is on screen, which must not skip a photo in the review.
+  PhotoEntry? replaceMissing() {
+    if (_review case final review?) return _reviewed(review.current());
+    return nextPhoto();
   }
 
   /// Takes the next newly arrived picture, or returns what was taken before.
@@ -501,6 +551,7 @@ class PhotoService extends ChangeNotifier {
   }
 
   PhotoEntry? previousPhoto() {
+    if (_review case final review?) return review.previous();
     _isShowingNewPhoto = false;
     if (_historyIndex < 0) return null;
     if (_historyIndex > 0) {
@@ -518,6 +569,7 @@ class PhotoService extends ChangeNotifier {
   /// Newly arrived photos are paired with each other first. Going back in the
   /// history shows the same pairs again.
   Future<PhotoEntry?> partnerFor(PhotoEntry photo) async {
+    if (_review case final review?) return review.partnerFor(photo);
     final step = [
       if (_historyIndex >= 0) _history[_historyIndex],
       if (_historyIndex < _history.length - 1) _history[_historyIndex + 1],
@@ -572,6 +624,9 @@ class PhotoService extends ChangeNotifier {
   /// leaves [photo] out from now on. With [backwards] the search goes back in
   /// the history. Returns null if there is nothing else.
   PhotoEntry? replaceUnplayable(PhotoEntry photo, {bool backwards = false}) {
+    if (_review case final review?) {
+      return review.replaceUnplayable(photo, backwards: backwards);
+    }
     photo.unplayable = true;
     for (var i = _history.length - 1; i >= 0; i--) {
       if (!identical(_history[i].photo, photo)) continue;
@@ -604,7 +659,12 @@ class PhotoService extends ChangeNotifier {
   }.contains(_configProvider.activeSourceType);
 
   /// Deletes the picture from the device. Returns false if that failed.
-  Future<bool> deletePhoto(PhotoEntry photo) => _repository.deletePhoto(photo);
+  Future<bool> deletePhoto(PhotoEntry photo) async {
+    final deleted = await _repository.deletePhoto(photo);
+    // Don't wait for the repository to report it
+    if (deleted) _review?.update(_repository.photos);
+    return deleted;
+  }
 
   /// Check if a photo is still in the current photo list
   bool containsPhoto(PhotoEntry photo) {

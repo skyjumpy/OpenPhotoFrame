@@ -29,6 +29,9 @@ class FakeRepository implements PhotoRepository {
   Future<void> initialize() async {}
 
   @override
+  Future<void> refresh() async {}
+
+  @override
   Future<void> reinitialize() async => _controller.add(null);
 
   @override

@@ -321,6 +321,18 @@
   "deletePhotoConfirm": "Löschen",
   "deletePhotoFailed": "Das Foto konnte nicht gelöscht werden. Möglicherweise darf die App in diesem Ordner nichts ändern.",
   
+  "reviewNewPhotos": "Neue Fotos durchsehen",
+  "reviewArrived": "Angekommen: {time}",
+  "@reviewArrived": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewSwipeSideways": "Seitlich wischen: nächstes Foto",
+  "reviewSwipeUpDown": "Hoch oder runter wischen: Ausschnitt verschieben",
+  "reviewDone": "Fertig",
   "addPhotos": "Fotos hinzufügen",
   "addPhotosTitle": "Fotos vom Handy senden",
   "addPhotosSubtitle": "QR-Code scannen und Fotos auswählen, ohne App und ohne Konto",

@@ -5,7 +5,8 @@ enum PhotoFit {
   /// The whole photo is visible, with borders where it does not fill the screen.
   whole,
 
-  /// The photo fills the screen, cropped evenly around its center.
+  /// The photo fills the screen and is cropped, around its center unless it was
+  /// moved.
   fill,
 }
 
@@ -37,6 +38,19 @@ bool canChoosePhotoFit({
     aspectRatio != null &&
     aspectRatio > 1 &&
     (aspectRatio / screenSize.aspectRatio - 1).abs() > 0.01;
+
+/// How much of the height of a photo is cut off if it fills [area], in the unit
+/// of [area]. The photo can be moved up and down by that much.
+double hiddenPhotoHeight({
+  required double? aspectRatio,
+  required Size area,
+  required PhotoFit fit,
+}) {
+  if (fit == PhotoFit.whole || aspectRatio == null || area.isEmpty) return 0;
+  final hidden = area.width / aspectRatio - area.height;
+  // Less than that is only a rounding difference
+  return hidden > area.height * 0.01 ? hidden : 0;
+}
 
 /// True for photos clearly higher than wide. Square ones don't count.
 bool isPortraitPhoto(double? aspectRatio) =>

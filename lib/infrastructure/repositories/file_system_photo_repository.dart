@@ -140,6 +140,9 @@ class FileSystemPhotoRepository implements PhotoRepository {
   }
 
   @override
+  Future<void> refresh() => _scanLocalPhotos();
+
+  @override
   Future<bool> deletePhoto(PhotoEntry photo) async {
     try {
       if (await photo.file.exists()) await photo.file.delete();

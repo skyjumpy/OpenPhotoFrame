@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../../domain/interfaces/config_provider.dart';
 import '../../domain/models/media_type.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../domain/models/photo_fit.dart';
@@ -12,6 +13,10 @@ class PhotoSlide extends StatelessWidget {
   final bool blurBorders;
   final PhotoFit fit;
 
+  /// The visible part if the photo is too high, see
+  /// [ConfigProvider.getPhotoPosition].
+  final double position;
+
   /// Shown in place of the picture as soon as it is ready to play.
   final SlideVideo? video;
 
@@ -21,6 +26,7 @@ class PhotoSlide extends StatelessWidget {
     required this.screenSize,
     required this.blurBorders,
     this.fit = PhotoFit.whole,
+    this.position = 0,
     this.video,
   });
 
@@ -56,6 +62,10 @@ class PhotoSlide extends StatelessWidget {
     // Use ResizeImage for faster decoding - loads image at screen resolution
     final imageProvider = createOptimizedProvider(photo.file, screenSize);
     final boxFit = fit == PhotoFit.fill ? BoxFit.cover : BoxFit.contain;
+    // Has no effect in a direction in which nothing is cut off. A photo shown
+    // whole stays in the middle.
+    final alignment =
+        fit == PhotoFit.fill ? Alignment(0, position) : Alignment.center;
     final video = this.video;
     final showsVideo = video != null &&
         (video.state == SlideVideoState.ready ||
@@ -83,16 +93,17 @@ class PhotoSlide extends StatelessWidget {
         // Positioned.fill gives the Image tight (full-screen) constraints so
         // BoxFit scales the photo up as well as down. A plain Center would leave the
         // Image at its intrinsic size, so smaller-than-screen photos would not
-        // be scaled up. The image stays centered via the default alignment.
+        // be scaled up.
         Positioned.fill(
           child: Image(
             image: imageProvider,
             fit: boxFit,
+            alignment: alignment,
             filterQuality: FilterQuality.medium,
             gaplessPlayback: true,
           ),
         ),
-        if (showsVideo) video.buildPicture(fit: boxFit),
+        if (showsVideo) video.buildPicture(fit: boxFit, alignment: alignment),
       ],
     );
   }

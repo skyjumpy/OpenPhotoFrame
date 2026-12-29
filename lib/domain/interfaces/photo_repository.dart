@@ -14,6 +14,10 @@ abstract class PhotoRepository {
   /// Clears current state and rescans from the new directory.
   Future<void> reinitialize();
 
+  /// Looks for new and missing photos now, and completes when [photos] is up to
+  /// date.
+  Future<void> refresh();
+
   /// Deletes the file of [photo] and removes it from [photos].
   /// Returns false if the photo is still there. A photo that is already gone
   /// counts as deleted.
