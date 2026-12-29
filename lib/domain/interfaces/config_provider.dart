@@ -35,13 +35,17 @@ abstract class ConfigProvider extends ChangeNotifier {
   set pairPortraitPhotos(bool value);
 
   /// The choice made for a single photo, or null if it follows the setting.
-  PhotoFit? getPhotoFit(String path);
-  void setPhotoFit(String path, PhotoFit? value);
+  ///
+  /// [isPortraitAlone] is true for a portrait photo that has a landscape screen
+  /// for itself. What was chosen for it in a pair would not suit it there, so
+  /// both are stored, here and for the position.
+  PhotoFit? getPhotoFit(String path, {bool isPortraitAlone = false});
+  void setPhotoFit(String path, PhotoFit? value, {bool isPortraitAlone = false});
 
   /// Which part of a photo that is too high for the screen is visible, from -1
   /// (its top) to 1 (its bottom). 0 is the center.
-  double getPhotoPosition(String path);
-  void setPhotoPosition(String path, double value);
+  double getPhotoPosition(String path, {bool isPortraitAlone = false});
+  void setPhotoPosition(String path, double value, {bool isPortraitAlone = false});
   
   // Sync settings
   int get syncIntervalMinutes; // 0 = disabled, otherwise interval in minutes

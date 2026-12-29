@@ -306,27 +306,34 @@ class JsonConfigService extends ConfigProvider {
   }
 
   @override
-  PhotoFit? getPhotoFit(String path) {
-    final fits = _config['photo_fits'] as Map<String, dynamic>?;
+  PhotoFit? getPhotoFit(String path, {bool isPortraitAlone = false}) {
+    final fits = _config[_photoKey('photo_fits', isPortraitAlone)] as Map<String, dynamic>?;
     return PhotoFit.values.asNameMap()[fits?[path]];
   }
 
   @override
-  void setPhotoFit(String path, PhotoFit? value) =>
-      _setForPhoto('photo_fits', path, value?.name);
+  void setPhotoFit(String path, PhotoFit? value, {bool isPortraitAlone = false}) =>
+      _setForPhoto(_photoKey('photo_fits', isPortraitAlone), path, value?.name);
 
   @override
-  double getPhotoPosition(String path) {
-    final positions = _config['photo_positions'] as Map<String, dynamic>?;
+  double getPhotoPosition(String path, {bool isPortraitAlone = false}) {
+    final positions = _config[_photoKey('photo_positions', isPortraitAlone)] as Map<String, dynamic>?;
     final value = positions?[path];
     return value is num ? value.toDouble().clamp(-1.0, 1.0) : 0;
   }
 
   @override
-  void setPhotoPosition(String path, double value) {
+  void setPhotoPosition(String path, double value, {bool isPortraitAlone = false}) {
     final rounded = (value * 1000).round() / 1000;
-    _setForPhoto('photo_positions', path, rounded == 0 ? null : rounded);
+    _setForPhoto(
+      _photoKey('photo_positions', isPortraitAlone),
+      path,
+      rounded == 0 ? null : rounded,
+    );
   }
+
+  String _photoKey(String key, bool isPortraitAlone) =>
+      isPortraitAlone ? '${key}_portrait_alone' : key;
 
   /// Stores what was chosen for a single photo. Null removes the choice.
   void _setForPhoto(String key, String path, Object? value) {

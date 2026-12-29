@@ -29,14 +29,13 @@ PhotoFit automaticPhotoFit({
       : PhotoFit.whole;
 }
 
-/// True if it is worth offering a choice for this photo: it is wider than high,
-/// and does not have the shape of the screen already.
+/// True if it is worth offering a choice for this photo: it does not have the
+/// shape of the screen already.
 bool canChoosePhotoFit({
   required double? aspectRatio,
   required Size screenSize,
 }) =>
     aspectRatio != null &&
-    aspectRatio > 1 &&
     (aspectRatio / screenSize.aspectRatio - 1).abs() > 0.01;
 
 /// How much of the height of a photo is cut off if it fills [area], in the unit

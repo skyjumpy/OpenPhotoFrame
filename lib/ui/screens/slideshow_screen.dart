@@ -87,7 +87,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   // The photo a finger is moving up or down right now (no auto-advance). The
   // position is stored once the finger is lifted.
   bool _isMoving = false;
-  ({String path, double position})? _movedPhoto;
+  ({String path, double position, bool isPortraitAlone})? _movedPhoto;
 
   Timer? _reviewTimer;
 
@@ -744,7 +744,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   }
 
   void _onMove(PhotoEntry photo, double position) => setState(
-    () => _movedPhoto = (path: photo.file.path, position: position),
+    () => _movedPhoto = (
+      path: photo.file.path,
+      position: position,
+      isPortraitAlone: _isPortraitAlone(_slides.last, photo),
+    ),
   );
 
   /// Stores where the photo was moved to
@@ -754,17 +758,31 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _movedPhoto = null;
     if (moved != null) {
       final config = context.read<ConfigProvider>();
-      config.setPhotoPosition(moved.path, moved.position);
+      config.setPhotoPosition(
+        moved.path,
+        moved.position,
+        isPortraitAlone: moved.isPortraitAlone,
+      );
       config.save();
     }
     if (!_isPaused) _startTimer();
   }
 
-  double _positionOf(PhotoEntry photo, ConfigProvider config) {
+  bool _isPortraitAlone(_SlideItem slide, PhotoEntry photo) =>
+      !_isPairedSlide(slide) && isPortraitPhoto(slide.aspectRatioOf(photo));
+
+  double _positionOf(
+    _SlideItem slide,
+    PhotoEntry photo,
+    ConfigProvider config,
+  ) {
     final moved = _movedPhoto;
     return moved != null && moved.path == photo.file.path
         ? moved.position
-        : config.getPhotoPosition(photo.file.path);
+        : config.getPhotoPosition(
+            photo.file.path,
+            isPortraitAlone: _isPortraitAlone(slide, photo),
+          );
   }
 
   /// Stops the slideshow and shows the photo that arrived last. From there the
@@ -1204,9 +1222,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     required bool isPaired,
   }) {
     final automatic = _automaticFitFor(aspectRatio, config, isPaired: isPaired);
-    // Chosen while it was in a pair. Alone it would lose most of its height.
-    if (!isPaired && isPortraitPhoto(aspectRatio)) return automatic;
-    return config.getPhotoFit(photo.file.path) ?? automatic;
+    final chosen = config.getPhotoFit(
+      photo.file.path,
+      isPortraitAlone: !isPaired && isPortraitPhoto(aspectRatio),
+    );
+    return chosen ?? automatic;
   }
 
   PhotoFit _fitOf(_SlideItem slide, PhotoEntry photo, ConfigProvider config) =>
@@ -1242,6 +1262,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       config.setPhotoFit(
         photo.file.path,
         fit == automatic ? null : fit,
+        isPortraitAlone: _isPortraitAlone(slide, photo),
       );
     });
     await config.save();
@@ -1440,9 +1461,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               partnerFit: partner == null
                   ? PhotoFit.whole
                   : _fitOf(_slides.last, partner, config),
-              position: _positionOf(_slides.last.photo, config),
+              position: _positionOf(_slides.last, _slides.last.photo, config),
               partnerPosition:
-                  partner == null ? 0 : _positionOf(partner, config),
+                  partner == null ? 0 : _positionOf(_slides.last, partner, config),
               onMoveStart: _onMoveStart,
               onMove: _onMove,
               onMoveEnd: _onMoveEnd,
@@ -1501,7 +1522,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           screenSize: areaSize,
           blurBorders: config.blurBorders,
           fit: _fitOf(slide, photo, config),
-          position: _positionOf(photo, config),
+          position: _positionOf(slide, photo, config),
           video: slide.video,
         ),
     ], gapColor: Colors.black);
