@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart' as intl;
 import '../../domain/interfaces/config_provider.dart';
 import 'android_runtime_settings_sync.dart';
 import 'json_config_service.dart';
+import 'shared_photo_folders.dart';
 
 class AppInitializationResult {
   const AppInitializationResult({
@@ -32,6 +33,7 @@ class AppInitializer {
     final configLoadResult = _configProvider is JsonConfigService
         ? (_configProvider as JsonConfigService).lastLoadResult
         : const ConfigLoadResult.clean();
+    await ensurePhotoFolderOnAndroid(_configProvider);
     await _runtimeSettingsSync.syncFromConfig(_configProvider);
     await _initializeDateFormatting();
     return AppInitializationResult(configLoadResult: configLoadResult);

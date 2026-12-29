@@ -92,32 +92,15 @@
   "resolveLocationNamesSubtitle": "Asks OpenStreetMap",
   
   "sectionPhotoSource": "Photo source",
-  "appFolder": "App folder",
-  "appFolderSubtitle": "Photos in the app's own folder, deleted when the app is uninstalled",
-  "appFolderWarning": "Copy photos to this folder. They will be deleted when uninstalling the app.",
-  "devicePhotos": "Device photos",
-  "devicePhotosSubtitle": "Photos and albums from Android's photo library",
   "localFolder": "Local folder",
   "localFolderSubtitle": "Photos from a folder you choose, for example DCIM with Syncthing",
   "nextcloud": "Nextcloud",
   "nextcloudSubtitle": "Load photos from a Nextcloud link or WebDAV server",
   "loading": "Loading...",
-  "loadingAlbums": "Loading albums...",
-  "oneAlbum": "One album",
   "load": "Load",
-  "photoAlbum": "Photo album",
-  "allPhotos": "All photos",
   "change": "Change",
   "reset": "Reset",
   "photoPermissionDenied": "Photo permission denied",
-  "errorLoadingAlbums": "Error loading albums: {error}",
-  "@errorLoadingAlbums": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "failedToPickFolder": "Failed to pick folder: {error}",
   "@failedToPickFolder": {
     "placeholders": {

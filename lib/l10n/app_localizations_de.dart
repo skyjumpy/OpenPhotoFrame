@@ -212,24 +212,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sectionPhotoSource => 'Fotoquelle';
 
   @override
-  String get appFolder => 'App-Ordner';
-
-  @override
-  String get appFolderSubtitle =>
-      'Bilder im eigenen Ordner der App, werden beim Deinstallieren gelöscht';
-
-  @override
-  String get appFolderWarning =>
-      'Kopiere Fotos in diesen Ordner. Sie werden beim Deinstallieren der App gelöscht.';
-
-  @override
-  String get devicePhotos => 'Geräte-Fotos';
-
-  @override
-  String get devicePhotosSubtitle =>
-      'Bilder und Alben aus der Android-Fotobibliothek';
-
-  @override
   String get localFolder => 'Lokaler Ordner';
 
   @override
@@ -247,19 +229,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get loading => 'Lädt...';
 
   @override
-  String get loadingAlbums => 'Alben werden geladen...';
-
-  @override
-  String get oneAlbum => 'Ein Album';
-
-  @override
   String get load => 'Laden';
-
-  @override
-  String get photoAlbum => 'Fotoalbum';
-
-  @override
-  String get allPhotos => 'Alle Fotos';
 
   @override
   String get change => 'Ändern';
@@ -269,11 +239,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get photoPermissionDenied => 'Foto-Berechtigung verweigert';
-
-  @override
-  String errorLoadingAlbums(String error) {
-    return 'Fehler beim Laden der Alben: $error';
-  }
 
   @override
   String failedToPickFolder(String error) {

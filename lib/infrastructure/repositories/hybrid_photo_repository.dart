@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:photo_manager/photo_manager.dart';
 
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/metadata_provider.dart';
@@ -11,19 +10,10 @@ import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/config_provider.dart';
 import '../../domain/models/media_type.dart';
 import '../../domain/models/photo_entry.dart';
+import '../services/shared_photo_folders.dart';
 
-const PermissionRequestOption _devicePhotoPermissionRequest =
-    PermissionRequestOption(
-      androidPermission: AndroidPermission(
-        type: RequestType.image,
-        mediaLocation: false,
-      ),
-    );
-
-/// A PhotoRepository that can switch between FileSystem and MediaStore sources.
-/// 
-/// - For 'app_folder' and 'local_folder': Uses FileSystem scanning
-/// - For 'device_photos': Uses Android MediaStore API
+/// Finds the photos and videos in the photo folder, which is chosen by the
+/// user or filled by a sync service, and follows its changes.
 class HybridPhotoRepository implements PhotoRepository {
   final StorageProvider _storageProvider;
   final MetadataProvider _metadataProvider;
@@ -52,11 +42,6 @@ class HybridPhotoRepository implements PhotoRepository {
 
   /// A video counts as complete once it has not changed for this long.
   static const _videoSettleTime = Duration(seconds: 10);
-  
-  // MediaStore mode resources
-  Map<String, String> _assetIds = {}; // By file path
-  String? _selectedAlbumId;
-  bool _mediaStoreListenerRegistered = false;
 
   HybridPhotoRepository({
     required StorageProvider storageProvider,
@@ -73,8 +58,6 @@ class HybridPhotoRepository implements PhotoRepository {
   @override
   Stream<void> get onPhotosChanged => _photosController.stream;
   
-  bool get _useMediaStore => _config.activeSourceType == 'device_photos';
-
   @override
   Future<void> initialize() async {
     _log.info("Initializing HybridPhotoRepository...");
@@ -104,32 +87,35 @@ class HybridPhotoRepository implements PhotoRepository {
     _rescanTimer = null;
     await _dirWatcher?.cancel();
     _dirWatcher = null;
-    
-    // Remove MediaStore listener
-    if (_mediaStoreListenerRegistered) {
-      PhotoManager.removeChangeCallback(_onMediaStoreChanged);
-      _mediaStoreListenerRegistered = false;
-    }
   }
   
   /// Scan photos based on current configuration
   Future<void> _scan() async {
-    if (_useMediaStore) {
-      await _scanMediaStore();
-      _setupMediaStoreListener();
-    } else {
-      await _scanFileSystem();
-      _setupFileWatcher();
-      _pollTimer?.cancel();
-      _pollTimer = Timer.periodic(pollInterval, (_) {
-        if (_runningScan == null) _scanFileSystem(onlyNotifyIfChanged: true);
-      });
-    }
+    await _requestAccess();
+    await _scanFileSystem();
+    _setupFileWatcher();
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(pollInterval, (_) {
+      if (_runningScan == null) _scanFileSystem(onlyNotifyIfChanged: true);
+    });
   }
 
-  // ============================================================
-  // FileSystem Mode (App Folder / Local Folder)
-  // ============================================================
+  /// Shared folders need a permission, the app's own folder does not.
+  Future<void> _requestAccess() async {
+    final folder = _config.customPhotoPath ?? '';
+    if (!Platform.isAndroid ||
+        folder.isEmpty ||
+        folder.contains('/Android/data/')) {
+      return;
+    }
+    try {
+      if (!await requestPhotoAccess()) {
+        _log.warning("Photo permission not granted");
+      }
+    } catch (e) {
+      _log.warning("Could not ask for the photo permission", e);
+    }
+  }
 
   void _setupFileWatcher() async {
     try {
@@ -280,192 +266,11 @@ class HybridPhotoRepository implements PhotoRepository {
     return images;
   }
 
-  // ============================================================
-  // MediaStore Mode (Device Photos)
-  // ============================================================
-  
-  void _setupMediaStoreListener() {
-    if (!_mediaStoreListenerRegistered) {
-      PhotoManager.addChangeCallback(_onMediaStoreChanged);
-      _mediaStoreListenerRegistered = true;
-    }
-  }
-  
-  void _onMediaStoreChanged(dynamic call) {
-    _log.info("MediaStore change detected");
-    _scanMediaStore();
-  }
-  
-  Future<void> _scanMediaStore() async {
-    try {
-      // Request permission
-      final permission = await PhotoManager.requestPermissionExtend(
-        requestOption: _devicePhotoPermissionRequest,
-      );
-      if (!permission.hasAccess) {
-        _log.warning("Photo permission not granted");
-        _photos = [];
-        _photosController.add(null);
-        return;
-      }
-      
-      // Load selected album from config (persistence across restarts)
-      final sourceConfig = _config.getSourceConfig('device_photos');
-      _selectedAlbumId = sourceConfig['albumId'] as String?;
-      _log.fine("Loaded album selection from config: $_selectedAlbumId");
-      
-      // Get the selected album or use all photos
-      List<AssetEntity> assets;
-      
-      // Common filter options for all album queries
-      final filterOption = FilterOptionGroup(
-        imageOption: const FilterOption(
-          sizeConstraint: SizeConstraint(ignoreSize: true),
-        ),
-        orders: [const OrderOption(type: OrderOptionType.createDate, asc: false)],
-      );
-      
-      if (_selectedAlbumId != null) {
-        // Get specific album - must use same filterOption for proper SQL generation
-        final albums = await PhotoManager.getAssetPathList(
-          type: RequestType.image,
-          filterOption: filterOption,
-        );
-        _log.fine("Available albums: ${albums.map((a) => '${a.name}(${a.id})').join(', ')}");
-        
-        // Find the selected album, or null if not found
-        AssetPathEntity? album;
-        try {
-          album = albums.firstWhere((a) => a.id == _selectedAlbumId);
-          _log.fine("Found matching album: ${album.name}");
-        } catch (e) {
-          _log.warning("Selected album not found: $_selectedAlbumId, falling back to all photos");
-          album = null;
-        }
-        
-        if (album != null) {
-          final count = await album.assetCountAsync;
-          _log.fine("Album '${album.name}' has $count photos");
-          if (count > 0) {
-            assets = await album.getAssetListRange(start: 0, end: count);
-          } else {
-            // Album is empty
-            _log.info("Selected album is empty");
-            _photos = [];
-            _photosController.add(null);
-            return;
-          }
-        } else {
-          // Album not found - fall through to get all photos
-          _selectedAlbumId = null;
-          assets = await _getAllPhotos();
-        }
-      } else {
-        assets = await _getAllPhotos();
-      }
-      
-      _log.fine("Found ${assets.length} assets in MediaStore");
-      
-      // Convert AssetEntity to PhotoEntry
-      final newPhotos = <PhotoEntry>[];
-      final assetIds = <String, String>{};
-      
-      for (final asset in assets) {
-        // Get the actual file
-        final file = await asset.file;
-        if (file == null) continue;
-        assetIds[file.path] = asset.id;
-        
-        // Preserve existing PhotoEntry instances
-        final existingIndex = _photos.indexWhere((p) => p.file.path == file.path);
-        
-        if (existingIndex != -1) {
-          newPhotos.add(_photos[existingIndex]);
-        } else {
-          // Get GPS coordinates from AssetEntity if available (fast - no file I/O)
-          final latLng = await asset.latlngAsync();
-          final hasLocation = latLng != null && (latLng.latitude != 0 || latLng.longitude != 0);
-          
-          // For MediaStore: modifiedDateTime for shuffle, createDateTime as captureDate
-          final entry = PhotoEntry(
-            file: file,
-            date: asset.modifiedDateTime,  // File date for shuffle algorithm
-            sizeBytes: asset.width * asset.height,  // Approximate size from dimensions
-          );
-          // Set EXIF data from MediaStore (already available, no need for lazy loading)
-          entry.setExifMetadata(
-            captureDate: asset.createDateTime,
-            latitude: hasLocation ? latLng.latitude : null,
-            longitude: hasLocation ? latLng.longitude : null,
-          );
-          newPhotos.add(entry);
-        }
-      }
-      
-      _photos = newPhotos;
-      _assetIds = assetIds;
-      _log.info("Scanned ${_photos.length} photos from MediaStore.");
-      _photosController.add(null);
-      
-    } catch (e) {
-      _log.severe("Error scanning photos from MediaStore", e);
-    }
-  }
-  
-  /// Helper to get all photos from MediaStore
-  Future<List<AssetEntity>> _getAllPhotos() async {
-    final albums = await PhotoManager.getAssetPathList(
-      type: RequestType.image,
-      filterOption: FilterOptionGroup(
-        imageOption: const FilterOption(
-          sizeConstraint: SizeConstraint(ignoreSize: true),
-        ),
-        orders: [const OrderOption(type: OrderOptionType.createDate, asc: false)],
-      ),
-    );
-    
-    if (albums.isEmpty) {
-      _log.info("No photo albums found");
-      return [];
-    }
-    
-    // Use "Recent" or first album (contains all photos)
-    final allPhotosAlbum = albums.first;
-    final count = await allPhotosAlbum.assetCountAsync;
-    return allPhotosAlbum.getAssetListRange(start: 0, end: count);
-  }
-  
-  /// Set the album to scan (for Device Photos mode)
-  void setSelectedAlbum(String? albumId) {
-    _selectedAlbumId = albumId;
-    // Store in config for persistence (including null for "all photos")
-    _config.setSourceConfig('device_photos', {'albumId': albumId});
-    // Trigger rescan with new album selection
-    _scanMediaStore();
-  }
-  
-  /// Get available albums (for UI picker)
-  Future<List<AssetPathEntity>> getAvailableAlbums() async {
-    final permission = await PhotoManager.requestPermissionExtend(
-      requestOption: _devicePhotoPermissionRequest,
-    );
-    if (!permission.hasAccess) return [];
-    
-    return PhotoManager.getAssetPathList(type: RequestType.image);
-  }
-
-  // ============================================================
-  // Common
-  // ============================================================
-
   @override
   Future<bool> deletePhoto(PhotoEntry photo) async {
     final path = photo.file.path;
     try {
-      final deleted = _useMediaStore
-          ? await _deleteFromMediaStore(path)
-          : await _deleteFile(photo.file);
-      if (!deleted) return false;
+      await _deleteFile(photo.file);
     } catch (e) {
       _log.warning("Could not delete $path", e);
       return false;
@@ -479,8 +284,8 @@ class HybridPhotoRepository implements PhotoRepository {
     return true;
   }
 
-  Future<bool> _deleteFile(File file) async {
-    if (!await file.exists()) return true;
+  Future<void> _deleteFile(File file) async {
+    if (!await file.exists()) return;
     try {
       await file.delete();
     } on FileSystemException {
@@ -490,16 +295,6 @@ class HybridPhotoRepository implements PhotoRepository {
       if (!await Permission.storage.request().isGranted) rethrow;
       await file.delete();
     }
-    return true;
-  }
-
-  Future<bool> _deleteFromMediaStore(String path) async {
-    final id = _assetIds[path];
-    if (id == null) return false;
-    // Needed on Android 10 and older. Newer versions ask the user themselves.
-    await Permission.storage.request();
-    final deleted = await PhotoManager.editor.deleteWithIds([id]);
-    return deleted.contains(id);
   }
 
   @override

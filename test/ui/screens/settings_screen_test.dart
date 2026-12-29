@@ -5,6 +5,7 @@ import 'package:open_photo_frame/domain/models/photo_info_font.dart';
 import 'package:open_photo_frame/domain/models/photo_order.dart';
 import 'package:open_photo_frame/ui/screens/settings_screen.dart';
 import 'package:open_photo_frame/ui/widgets/photo_info_overlay.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import 'screen_test_harness.dart';
 
@@ -160,22 +161,24 @@ void main() {
     expect(config.nightStartMinute, 15);
   });
 
-  // Answers the Android photo permission dialog: 3 is granted, 2 is denied
-  void answerPhotoPermission(WidgetTester tester, int answer) {
+  // Answers the Android photo permission dialog
+  void answerPhotoPermission(WidgetTester tester, PermissionStatus answer) {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('com.fluttercandies/photo_manager'),
-      (call) async => call.method == 'requestPermissionExtend' ? answer : null,
+      const MethodChannel('flutter.baseflow.com/permissions/methods'),
+      (call) async => call.method == 'requestPermissions'
+          ? {for (final id in call.arguments as List) id: answer.index}
+          : null,
     );
   }
 
   testWidgets('the local folder on Android starts with DCIM and is kept', (
     tester,
   ) async {
-    answerPhotoPermission(tester, 3);
+    answerPhotoPermission(tester, PermissionStatus.granted);
     final config = MemoryConfig();
     await openSettings(tester, config);
     await tap(tester, find.text('Photo source'));
-    await tap(tester, find.text('Local folder'));
+    await tap(tester, find.text('Local folder').at(1));
     expect(find.text('/storage/emulated/0/DCIM'), findsOneWidget);
     await tap(tester, find.text('Back to slideshow'));
     expect(config.activeSourceType, '');
@@ -190,10 +193,10 @@ void main() {
   testWidgets('changing the local folder on Android opens the folder picker', (
     tester,
   ) async {
-    answerPhotoPermission(tester, 3);
+    answerPhotoPermission(tester, PermissionStatus.granted);
     await openSettings(tester, MemoryConfig());
     await tap(tester, find.text('Photo source'));
-    await tap(tester, find.text('Local folder'));
+    await tap(tester, find.text('Local folder').at(1));
     await tester.tap(find.text('Change'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -202,14 +205,23 @@ void main() {
     expect(find.text('/storage/emulated/0/DCIM'), findsOneWidget);
   });
 
+  testWidgets('only the local folder and Nextcloud are offered', (
+    tester,
+  ) async {
+    await openSettings(tester, MemoryConfig()..customPhotoPath = '/photos');
+    await tap(tester, find.text('Photo source'));
+    expect(find.text('Selected'), findsOneWidget);
+    expect(find.text('Select'), findsOneWidget);
+  });
+
   testWidgets('without photo permission the local folder is not selected', (
     tester,
   ) async {
-    answerPhotoPermission(tester, 2);
+    answerPhotoPermission(tester, PermissionStatus.denied);
     final config = MemoryConfig();
     await openSettings(tester, config);
     await tap(tester, find.text('Photo source'));
-    await tap(tester, find.text('Local folder'));
+    await tap(tester, find.text('Local folder').at(1));
     expect(find.text('Photo permission denied'), findsOneWidget);
     await tap(tester, find.text('Back to slideshow'));
     expect(config.customPhotoPath, isNull);

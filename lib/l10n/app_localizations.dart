@@ -476,36 +476,6 @@ abstract class AppLocalizations {
   /// **'Photo source'**
   String get sectionPhotoSource;
 
-  /// No description provided for @appFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'App folder'**
-  String get appFolder;
-
-  /// No description provided for @appFolderSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Photos in the app\'s own folder, deleted when the app is uninstalled'**
-  String get appFolderSubtitle;
-
-  /// No description provided for @appFolderWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy photos to this folder. They will be deleted when uninstalling the app.'**
-  String get appFolderWarning;
-
-  /// No description provided for @devicePhotos.
-  ///
-  /// In en, this message translates to:
-  /// **'Device photos'**
-  String get devicePhotos;
-
-  /// No description provided for @devicePhotosSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Photos and albums from Android\'s photo library'**
-  String get devicePhotosSubtitle;
-
   /// No description provided for @localFolder.
   ///
   /// In en, this message translates to:
@@ -536,35 +506,11 @@ abstract class AppLocalizations {
   /// **'Loading...'**
   String get loading;
 
-  /// No description provided for @loadingAlbums.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading albums...'**
-  String get loadingAlbums;
-
-  /// No description provided for @oneAlbum.
-  ///
-  /// In en, this message translates to:
-  /// **'One album'**
-  String get oneAlbum;
-
   /// No description provided for @load.
   ///
   /// In en, this message translates to:
   /// **'Load'**
   String get load;
-
-  /// No description provided for @photoAlbum.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo album'**
-  String get photoAlbum;
-
-  /// No description provided for @allPhotos.
-  ///
-  /// In en, this message translates to:
-  /// **'All photos'**
-  String get allPhotos;
 
   /// No description provided for @change.
   ///
@@ -583,12 +529,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photo permission denied'**
   String get photoPermissionDenied;
-
-  /// No description provided for @errorLoadingAlbums.
-  ///
-  /// In en, this message translates to:
-  /// **'Error loading albums: {error}'**
-  String errorLoadingAlbums(String error);
 
   /// No description provided for @failedToPickFolder.
   ///
