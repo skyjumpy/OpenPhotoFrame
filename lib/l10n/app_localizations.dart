@@ -1334,6 +1334,12 @@ abstract class AppLocalizations {
   /// **'Swipe sideways: next photo'**
   String get reviewSwipeSideways;
 
+  /// No description provided for @reviewLastPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last photo'**
+  String get reviewLastPhoto;
+
   /// No description provided for @reviewSwipeUpDown.
   ///
   /// In en, this message translates to:

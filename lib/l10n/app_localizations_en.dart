@@ -726,6 +726,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewSwipeSideways => 'Swipe sideways: next photo';
 
   @override
+  String get reviewLastPhoto => 'This is the last photo';
+
+  @override
   String get reviewSwipeUpDown => 'Swipe up or down: move the photo';
 
   @override

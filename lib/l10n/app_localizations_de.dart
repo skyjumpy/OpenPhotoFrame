@@ -732,6 +732,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reviewSwipeSideways => 'Seitlich wischen: nächstes Foto';
 
   @override
+  String get reviewLastPhoto => 'Das ist das letzte Foto';
+
+  @override
   String get reviewSwipeUpDown =>
       'Hoch oder runter wischen: Ausschnitt verschieben';
 

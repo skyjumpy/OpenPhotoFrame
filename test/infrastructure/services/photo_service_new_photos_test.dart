@@ -163,6 +163,21 @@ void main() {
     expect(service.isShowingNewPhoto, isFalse);
   });
 
+  test('goes through the photos of one upload only', () async {
+    final a = photo('a.jpg');
+    final b = photo('b.jpg');
+    repository.update([old, a, b]);
+    await service.startReview(only: {a.file.path});
+    expect(service.nextPhoto(), a);
+    expect(service.peekNextPhoto(), isNull);
+    expect(service.nextPhoto(), isNull);
+
+    // Another picture that arrived is still shown first afterwards
+    service.endReview();
+    expect(service.nextPhoto(), b);
+    expect(service.nextPhoto(), old);
+  });
+
   test('tells the photo order about new pictures and other folders', () async {
     final strategy = RecordingStrategy();
     final ordered = PhotoService(
