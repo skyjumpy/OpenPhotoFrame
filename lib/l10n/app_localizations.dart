@@ -602,6 +602,30 @@ abstract class AppLocalizations {
   /// **'Select Photo Folder'**
   String get selectPhotoFolder;
 
+  /// No description provided for @folderUp.
+  ///
+  /// In en, this message translates to:
+  /// **'One level up'**
+  String get folderUp;
+
+  /// No description provided for @folderUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this folder'**
+  String get folderUse;
+
+  /// No description provided for @folderUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder can\'t be read.'**
+  String get folderUnreadable;
+
+  /// No description provided for @folderPhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No photos directly in this folder} =1{1 photo directly in this folder} other{{count} photos directly in this folder}}. Photos in its subfolders are shown too.'**
+  String folderPhotoCount(int count);
+
   /// No description provided for @nextcloudPublicShareUrl.
   ///
   /// In en, this message translates to:

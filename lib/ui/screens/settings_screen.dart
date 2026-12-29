@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../l10n/app_localizations.dart';
+import '../dialogs/folder_picker_dialog.dart';
 import '../dialogs/update_dialog.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
@@ -1378,18 +1379,27 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   }
 
   /// Android only: the shared DCIM folder, e.g. /storage/emulated/0/DCIM.
-  Future<String> _getDcimPath() async {
-    var root = '/storage/emulated/0';
+  Future<String> _getDcimPath() async =>
+      '${(await _getStorageRoots()).first}/DCIM';
+
+  /// Android only: the internal storage, followed by SD cards and USB drives.
+  Future<List<String>> _getStorageRoots() async {
+    final roots = <String>{};
     try {
       // <root>/Android/data/<app id>/files
-      final appDir = await getExternalStorageDirectory();
-      if (appDir != null && appDir.path.contains('/Android/')) {
-        root = appDir.path.split('/Android/').first;
+      final appDirs = [
+        await getExternalStorageDirectory(),
+        ...?await getExternalStorageDirectories(),
+      ];
+      for (final dir in appDirs.nonNulls) {
+        if (dir.path.contains('/Android/')) {
+          roots.add(dir.path.split('/Android/').first);
+        }
       }
     } catch (_) {
-      // Keep the usual location
+      // Keep what was found
     }
-    return '$root/DCIM';
+    return roots.isEmpty ? ['/storage/emulated/0'] : roots.toList();
   }
 
   /// Android only: Device photos album selector using MediaStore
@@ -1590,13 +1600,27 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   
   Future<void> _pickFolder() async {
     try {
-      String? selectedDirectory = await FilePicker.platform.getDirectoryPath(
-        dialogTitle: 'Select Photo Folder',
-      );
-      
-      if (selectedDirectory != null) {
+      final String? selectedDirectory;
+      if (_isAndroid) {
+        // Not Android's own picker: many photo frames lack it, and the plugin
+        // hides the error, so that the button would seem to do nothing
+        if (!await _requestPhotoPermission()) return;
+        final roots = await _getStorageRoots();
+        if (!mounted) return;
+        selectedDirectory = await pickFolder(
+          context,
+          roots: roots,
+          initialPath: _localFolderPath,
+        );
+      } else {
+        selectedDirectory = await FilePicker.platform.getDirectoryPath(
+          dialogTitle: AppLocalizations.of(context)!.selectPhotoFolder,
+        );
+      }
+
+      if (selectedDirectory != null && mounted) {
         setState(() {
-          _localFolderPath = selectedDirectory;
+          _localFolderPath = selectedDirectory!;
         });
       }
     } catch (e) {

@@ -187,6 +187,21 @@ void main() {
     expect(config.customPhotoPath, '/storage/emulated/0/DCIM');
   });
 
+  testWidgets('changing the local folder on Android opens the folder picker', (
+    tester,
+  ) async {
+    answerPhotoPermission(tester, 3);
+    await openSettings(tester, MemoryConfig());
+    await tap(tester, find.text('Photo source'));
+    await tap(tester, find.text('Local folder'));
+    await tester.tap(find.text('Change'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Select Photo Folder'), findsOneWidget);
+    await tap(tester, find.text('Cancel'));
+    expect(find.text('/storage/emulated/0/DCIM'), findsOneWidget);
+  });
+
   testWidgets('without photo permission the local folder is not selected', (
     tester,
   ) async {
