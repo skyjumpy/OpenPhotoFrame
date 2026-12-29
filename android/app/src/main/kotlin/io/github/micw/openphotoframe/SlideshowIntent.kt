@@ -18,6 +18,9 @@ object SlideshowIntent {
      * Whether this app is the home app of the device. Android keeps the home
      * app apart from all others: opened in any other way than with a
      * [homeIntent], there would be a second slideshow beside it.
+     *
+     * Only correct because the manifest lists the home intent under queries.
+     * Otherwise Android 11 and newer always name this app.
      */
     fun isHomeApp(context: Context): Boolean =
         context.packageManager
