@@ -44,6 +44,10 @@ class PhotoReview {
   /// new photo would come with a very old one although others are nearer.
   static const _partnerSearch = 10;
 
+  /// Photos form a pair only if they arrived within this time, so that those
+  /// of one delivery are not mixed with old ones.
+  static const _deliveryTime = Duration(hours: 1);
+
   final Future<void> Function(PhotoEntry) _readShape;
   final Set<String>? _only;
   final Map<String, DateTime> _arrivals = {};
@@ -102,7 +106,11 @@ class PhotoReview {
     if (step == null) return null;
     // Steps that others follow stay as they were shown
     if (step.photos.length == 1 && step == _steps.last) {
-      final candidates = _waiting.take(_partnerSearch).toList();
+      final arrival = arrivalOf(photo)!;
+      final candidates = _waiting
+          .take(_partnerSearch)
+          .where((p) => arrival.difference(arrivalOf(p)!).abs() <= _deliveryTime)
+          .toList();
       for (final candidate in [photo, ...candidates]) {
         await _readShape(candidate);
       }

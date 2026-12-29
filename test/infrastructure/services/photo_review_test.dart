@@ -17,7 +17,7 @@ void main() {
   /// The photos arrived in the order of the list.
   PhotoReview review(List<PhotoEntry> photos) => PhotoReview(
     photos,
-    [for (var i = 0; i < photos.length; i++) DateTime(2026, 1, 1 + i)],
+    [for (var i = 0; i < photos.length; i++) DateTime(2026, 1, 1, 0, i)],
     readShape: (_) async {},
   );
 
@@ -94,6 +94,16 @@ void main() {
     expect(_name(last), 'p3');
     expect(await r.partnerFor(last), isNull);
     expect(r.next(), isNull);
+  });
+
+  test('does not pair new photos with old ones', () async {
+    final r = PhotoReview(
+      [_photo('old', aspectRatio: 0.75), _photo('new', aspectRatio: 0.75)],
+      [DateTime(2026, 1, 1), DateTime(2026, 1, 2)],
+      readShape: (_) async {},
+    );
+    expect(await r.partnerFor(r.next()!), isNull);
+    expect(_name(r.next()), 'old');
   });
 
   test('skips photos that cannot be shown', () {

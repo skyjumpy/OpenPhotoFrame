@@ -251,6 +251,26 @@ void main() {
     });
   });
 
+  testWidgets('a single portrait photo is adjusted as if it was in a pair', (
+    tester,
+  ) async {
+    config.pairPortraitPhotos = true;
+    await run(tester, ['a_300x400', 'b_400x300'], () async {
+      await startReview(tester);
+      expect(shown(tester), 'b');
+      await swipe(tester, forward: true);
+      expect(shown(tester), 'a');
+      expect(
+        tester.getRect(find.byType(PhotoSlide)),
+        const Rect.fromLTWH(481.5, 0, 957, 1080),
+      );
+      expect(find.textContaining('Swipe up or down'), findsOneWidget);
+      await tester.dragFrom(const Offset(960, 200), const Offset(0, 700));
+      await settle(tester);
+      expect(config.getPhotoPosition(repository.photos.first.file.path), -1);
+    });
+  });
+
   testWidgets('new photos are looked through, the latest first', (
     tester,
   ) async {

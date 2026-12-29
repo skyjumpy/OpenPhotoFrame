@@ -40,6 +40,7 @@ class PhotoZoomLayer extends StatefulWidget {
     required this.onZoomEnd,
     this.fit = PhotoFit.whole,
     this.partner,
+    this.isHalf = false,
     this.partnerFit = PhotoFit.whole,
     this.position = 0,
     this.partnerPosition = 0,
@@ -62,6 +63,10 @@ class PhotoZoomLayer extends StatefulWidget {
   /// Shown on the right half of the screen, while [photo] is on the left one.
   final PhotoEntry? partner;
   final PhotoFit partnerFit;
+
+  /// True if there is no [partner], but [photo] is as wide as if there was one,
+  /// in the middle of the screen.
+  final bool isHalf;
 
   /// Which part of a photo that is too high is visible, see
   /// [ConfigProvider.getPhotoPosition].
@@ -216,7 +221,7 @@ class _PhotoZoomLayerState extends State<PhotoZoomLayer>
   double get _pairGap => photoPairGap / MediaQuery.devicePixelRatioOf(context);
 
   /// The part of the screen the photo has at its normal size.
-  Size get _cell => widget.partner == null
+  Size get _cell => widget.partner == null && !widget.isHalf
       ? _viewport
       : Size((_viewport.width - _pairGap) / 2, _viewport.height);
 

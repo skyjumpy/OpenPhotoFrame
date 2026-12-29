@@ -470,6 +470,20 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   PhotoEntry? _partnerOf(_SlideItem slide) =>
       canPairOnScreen(_screenSize!) ? slide.partner : null;
 
+  /// True if the photos of [slide] have only half of the screen each. That is
+  /// also the case for a single one that is shown as it would be in a pair.
+  bool _isPairedSlide(_SlideItem slide) =>
+      canPairOnScreen(_screenSize!) && (slide.partner != null || slide.isHalf);
+
+  /// True if [photo], which has no partner, is shown as it would be in a pair.
+  /// In the review that allows to move it up and down for later pairs.
+  bool _isShownAsHalf(PhotoEntry photo) =>
+      context.read<PhotoService>().isReviewing &&
+      context.read<ConfigProvider>().pairPortraitPhotos &&
+      canPairOnScreen(_screenSize!) &&
+      !photo.isVideo &&
+      isPortraitPhoto(photo.aspectRatio);
+
   /// The size the photos of a slide are decoded for
   Size _photoAreaSize({required bool isPaired}) =>
       isPaired ? photoPairCellSize(_screenSize!) : _screenSize!;
@@ -819,7 +833,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   List<PhotoAction> _photoActions(PhotoEntry photo) {
     final l10n = AppLocalizations.of(context)!;
     final slide = _slides.last;
-    final isPaired = _partnerOf(slide) != null;
+    final isPaired = _isPairedSlide(slide);
     final aspectRatio = slide.aspectRatioOf(photo);
     final isFilled =
         _fitOf(slide, photo, context.read<ConfigProvider>()) == PhotoFit.fill;
@@ -865,7 +879,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     final confirmed = await confirmPhotoDeletion(
       context,
       photo,
-      screenSize: _photoAreaSize(isPaired: _photosOnScreen.length > 1),
+      screenSize: _photoAreaSize(isPaired: _isPairedSlide(_slides.last)),
     );
     if (!confirmed) return;
 
@@ -991,6 +1005,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       aspectRatio: pictures.aspectRatio,
       partner: pictures.partner,
       partnerAspectRatio: pictures.partnerAspectRatio,
+      isHalf: pictures.isHalf,
       controller: controller,
       slideDirection: slideDirection,
     );
@@ -1111,11 +1126,13 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     }
     double? aspectRatio;
     var hasFailed = false;
+    // The shape is known by now, because a partner was looked for
+    final isHalf = partner == null && _isShownAsHalf(photo);
     if (isNeeded()) {
       try {
         aspectRatio = await _loadPicture(
           photo,
-          isPaired: partner != null,
+          isPaired: partner != null || isHalf,
           isNeeded: isNeeded,
           keepIn: keepIn,
         );
@@ -1128,6 +1145,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       aspectRatio: aspectRatio,
       partner: partner,
       partnerAspectRatio: partnerAspectRatio,
+      isHalf: isHalf,
       hasFailed: hasFailed,
     );
   }
@@ -1196,13 +1214,13 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
         photo,
         slide.aspectRatioOf(photo),
         config,
-        isPaired: _partnerOf(slide) != null,
+        isPaired: _isPairedSlide(slide),
       );
 
   bool _canMove(_SlideItem slide, PhotoEntry photo, ConfigProvider config) =>
       hiddenPhotoHeight(
         aspectRatio: slide.aspectRatioOf(photo),
-        area: _photoAreaSize(isPaired: _partnerOf(slide) != null),
+        area: _photoAreaSize(isPaired: _isPairedSlide(slide)),
         fit: _fitOf(slide, photo, config),
       ) >
       0;
@@ -1214,7 +1232,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     final automatic = _automaticFitFor(
       slide.aspectRatioOf(photo),
       config,
-      isPaired: _partnerOf(slide) != null,
+      isPaired: _isPairedSlide(slide),
     );
     final fit = _fitOf(slide, photo, config) == PhotoFit.fill
         ? PhotoFit.whole
@@ -1415,7 +1433,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             key: const ValueKey('touch_layer'),
             child: PhotoZoomLayer(
               photo: _slides.last.photo,
-              screenSize: _photoAreaSize(isPaired: partner != null),
+              screenSize: _photoAreaSize(isPaired: _isPairedSlide(_slides.last)),
+              isHalf: partner == null && _isPairedSlide(_slides.last),
               fit: _fitOf(_slides.last, _slides.last.photo, config),
               partner: partner,
               partnerFit: partner == null
@@ -1472,8 +1491,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   Widget _buildSlide(_SlideItem slide, ConfigProvider config) {
     final partner = _partnerOf(slide);
-    final areaSize = _photoAreaSize(isPaired: partner != null);
-    return _sideBySide([
+    final isPaired = _isPairedSlide(slide);
+    final areaSize = _photoAreaSize(isPaired: isPaired);
+    final photos = _sideBySide([
       for (final photo in [slide.photo, if (partner != null) partner])
         PhotoSlide(
           key: ValueKey(photo.file.path),
@@ -1485,6 +1505,16 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           video: slide.video,
         ),
     ], gapColor: Colors.black);
+    if (!isPaired || partner != null) return photos;
+    return ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: SizedBox(
+          width: areaSize.width / MediaQuery.devicePixelRatioOf(context),
+          child: photos,
+        ),
+      ),
+    );
   }
 
   /// Gives each of two [children] its half of the screen, or all of it to one
@@ -1562,6 +1592,7 @@ typedef _SlidePictures = ({
   double? aspectRatio,
   PhotoEntry? partner,
   double? partnerAspectRatio,
+  bool isHalf,
   bool hasFailed,
 });
 
@@ -1572,6 +1603,9 @@ class _SlideItem {
   // The second portrait photo if this slide is a pair
   final PhotoEntry? partner;
   final double? partnerAspectRatio;
+
+  // A single portrait photo that is shown as it would be in a pair
+  final bool isHalf;
 
   final AnimationController controller;
   final SlideDirection? slideDirection; // null = fade, left/right = slide
@@ -1586,6 +1620,7 @@ class _SlideItem {
     required this.aspectRatio,
     this.partner,
     this.partnerAspectRatio,
+    this.isHalf = false,
     required this.controller,
     this.slideDirection,
   });
