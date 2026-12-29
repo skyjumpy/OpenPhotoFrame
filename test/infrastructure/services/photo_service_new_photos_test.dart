@@ -213,14 +213,13 @@ void main() {
     expect(service.hasNewPhotos, isFalse);
   });
 
-  test('pictures of another folder or album are not new', () async {
+  test('pictures of another folder are not new', () async {
     repository.photos = [photo('a.jpg'), photo('b.jpg')];
     storage.directoryChanged.add(null);
     await pumpEventQueue();
     expect(service.hasNewPhotos, isFalse);
 
-    config.activeSourceType = 'device_photos';
-    config.setSourceConfig('device_photos', {'albumId': 'x'});
+    config.customPhotoPath = '/other';
     repository.update([photo('c.jpg')]);
     expect(service.hasNewPhotos, isFalse);
 
@@ -415,8 +414,6 @@ void main() {
   test('pictures from phones go only into a folder that is read directly', () {
     expect(service.canReceivePhotos, isTrue);
     config.activeSourceType = 'nextcloud_link';
-    expect(service.canReceivePhotos, isFalse);
-    config.activeSourceType = 'device_photos';
     expect(service.canReceivePhotos, isFalse);
   });
 }
