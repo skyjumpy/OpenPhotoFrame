@@ -107,11 +107,7 @@ class KeepAliveService : Service() {
      */
     private fun startMainActivity() {
         try {
-            val intent = Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            }
+            val intent = SlideshowIntent.create(this)
             startActivity(intent)
             Log.d(TAG, "MainActivity started successfully")
         } catch (e: Exception) {
@@ -137,9 +133,7 @@ class KeepAliveService : Service() {
 
     private fun buildNotification(): Notification {
         // Intent to open the app when tapping the notification
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        val intent = SlideshowIntent.create(this)
         val pendingIntent = PendingIntent.getActivity(
             this,
             0,

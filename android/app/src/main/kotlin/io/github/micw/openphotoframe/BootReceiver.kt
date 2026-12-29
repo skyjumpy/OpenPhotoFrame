@@ -31,10 +31,7 @@ class BootReceiver : BroadcastReceiver() {
             
             if (autostartEnabled) {
                 Log.d(TAG, "Starting MainActivity")
-                val startIntent = Intent(context, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
+                val startIntent = SlideshowIntent.create(context)
                 context.startActivity(startIntent)
             }
         }

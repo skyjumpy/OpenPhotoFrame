@@ -832,4 +832,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get permissionPageMissing =>
       'Dieses Gerät hat dafür keine Einstellungsseite. Die Erlaubnis lässt sich am Computer mit ADB erteilen, siehe README auf GitHub.';
+
+  @override
+  String get updateProblemRefused =>
+      'Der Hersteller dieses Geräts sperrt die Installation von Apps, auch mit Root. Dieses Update lässt sich nur am Computer installieren.';
 }

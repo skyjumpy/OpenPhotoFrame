@@ -33,10 +33,7 @@ class PackageReplacedReceiver : BroadcastReceiver() {
 
             if (autostartEnabled || updatedFromApp) {
                 Log.d(TAG, "Restarting MainActivity to re-register alarms")
-                val startIntent = Intent(context, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
+                val startIntent = SlideshowIntent.create(context)
                 context.startActivity(startIntent)
             } else {
                 Log.d(TAG, "Autostart disabled, not restarting app")

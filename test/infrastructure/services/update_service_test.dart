@@ -192,6 +192,19 @@ void main() {
       expect(service.phase, UpdatePhase.idle);
     });
 
+    test('tells a refusal by the manufacturer from other failures', () async {
+      final info = await find();
+      for (final (message, problem) in const [
+        ('Failure [io.github is not allow to install]', UpdateProblem.refused),
+        ('INSTALL_FAILED_INSUFFICIENT_STORAGE', UpdateProblem.install),
+        (null, UpdateProblem.install),
+      ]) {
+        native.result = InstallResult(InstallOutcome.failed, message);
+        await service.downloadAndInstall(info);
+        expect(service.problem, problem);
+      }
+    });
+
     test('root takes over while Android waits, without a new download', () async {
       final info = await find();
       native.waitForUser = true;

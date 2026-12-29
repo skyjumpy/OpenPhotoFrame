@@ -24,6 +24,13 @@ class InstallResult {
 
   /// Android's own words about a failure.
   final String? message;
+
+  /// Some photo frames, such as those by Pexar, refuse every app that the
+  /// manufacturer did not install: "is not allow to install".
+  bool get isRefusedByManufacturer =>
+      outcome == InstallOutcome.failed &&
+      RegExp('not allow(ed)? to install', caseSensitive: false)
+          .hasMatch(message ?? '');
 }
 
 /// Thin wrapper around the native updater channel.

@@ -203,7 +203,11 @@ class UpdaterHandler(private val context: Context) {
                 .firstOrNull { run(it + "id").contains("uid=0") }
                 ?: return@inBackground outcome("failed", "Root access was refused")
 
-            val component = "${context.packageName}/${MainActivity::class.java.name}"
+            val slideshow = if (SlideshowIntent.isHomeApp(context)) {
+                "-a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_HOME}"
+            } else {
+                "-n ${context.packageName}/${MainActivity::class.java.name}"
+            }
             val copy = "/data/local/tmp/openphotoframe-update.apk"
             val log = "/data/local/tmp/openphotoframe-update.log"
             val script = """
@@ -213,7 +217,7 @@ class UpdaterHandler(private val context: Context) {
                 sync
                 if grep -q Success $log; then
                     sleep 3
-                    am start -n $component > /dev/null 2>&1
+                    am start $slideshow > /dev/null 2>&1
                 fi
                 cat $log
             """.trimIndent()

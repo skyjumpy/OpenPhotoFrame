@@ -60,11 +60,7 @@ class WakeReceiver : BroadcastReceiver() {
         try {
             Log.d(TAG, "Starting MainActivity (attempt ${retryCount + 1}/${MAX_RETRIES + 1})")
             
-            val launchIntent = Intent(context, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            }
+            val launchIntent = SlideshowIntent.create(context)
             context.startActivity(launchIntent)
             
             // Schedule check to verify MainActivity is running

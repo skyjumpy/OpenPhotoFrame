@@ -1483,6 +1483,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This device has no settings page for that. The permission can be granted from a computer with ADB, see the README on GitHub.'**
   String get permissionPageMissing;
+
+  /// No description provided for @updateProblemRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The manufacturer of this device blocks the installation of apps, also as root. This update can only be installed from a computer.'**
+  String get updateProblemRefused;
 }
 
 class _AppLocalizationsDelegate
