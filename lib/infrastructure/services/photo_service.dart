@@ -223,11 +223,8 @@ class PhotoService extends ChangeNotifier {
   
   /// Identifies the configured photo source. When it changes, all its pictures
   /// are different, but they did not just arrive.
-  String get _currentSource {
-    final type = _configProvider.activeSourceType;
-    final albumId = _configProvider.getSourceConfig(type)['albumId'];
-    return '$type|${_configProvider.customPhotoPath}|$albumId';
-  }
+  String get _currentSource =>
+      '${_configProvider.activeSourceType}|${_configProvider.customPhotoPath}';
 
   /// Takes the current pictures as already known, so none of them counts as new.
   void _rememberCurrentPhotos() {
@@ -598,10 +595,8 @@ class PhotoService extends ChangeNotifier {
 
   /// True if pictures from phones can be added: the folder is read directly,
   /// and no server decides what is in it.
-  bool get canReceivePhotos => !const {
-    'nextcloud_link',
-    'device_photos',
-  }.contains(_configProvider.activeSourceType);
+  bool get canReceivePhotos =>
+      _configProvider.activeSourceType != 'nextcloud_link';
 
   /// Deletes the picture from the device. Returns false if that failed.
   Future<bool> deletePhoto(PhotoEntry photo) => _repository.deletePhoto(photo);

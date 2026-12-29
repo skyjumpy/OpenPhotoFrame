@@ -68,32 +68,15 @@
   "resolveLocationNamesSubtitle": "Fragt OpenStreetMap",
   
   "sectionPhotoSource": "Fotoquelle",
-  "appFolder": "App-Ordner",
-  "appFolderSubtitle": "Bilder im eigenen Ordner der App, werden beim Deinstallieren gelöscht",
-  "appFolderWarning": "Kopiere Fotos in diesen Ordner. Sie werden beim Deinstallieren der App gelöscht.",
-  "devicePhotos": "Geräte-Fotos",
-  "devicePhotosSubtitle": "Bilder und Alben aus der Android-Fotobibliothek",
   "localFolder": "Lokaler Ordner",
   "localFolderSubtitle": "Bilder aus einem Ordner deiner Wahl, zum Beispiel DCIM mit Syncthing",
   "nextcloud": "Nextcloud",
   "nextcloudSubtitle": "Bilder von einem Nextcloud-Link oder WebDAV-Server laden",
   "loading": "Lädt...",
-  "loadingAlbums": "Alben werden geladen...",
-  "oneAlbum": "Ein Album",
   "load": "Laden",
-  "photoAlbum": "Fotoalbum",
-  "allPhotos": "Alle Fotos",
   "change": "Ändern",
   "reset": "Zurücksetzen",
   "photoPermissionDenied": "Foto-Berechtigung verweigert",
-  "errorLoadingAlbums": "Fehler beim Laden der Alben: {error}",
-  "@errorLoadingAlbums": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "failedToPickFolder": "Ordnerauswahl fehlgeschlagen: {error}",
   "@failedToPickFolder": {
     "placeholders": {

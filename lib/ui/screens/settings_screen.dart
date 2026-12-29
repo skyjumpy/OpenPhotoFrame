@@ -10,16 +10,14 @@ import '../../l10n/app_localizations.dart';
 import '../dialogs/folder_picker_dialog.dart';
 import '../dialogs/update_dialog.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:photo_manager/photo_manager.dart';
 import '../../domain/interfaces/config_provider.dart';
-import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../domain/interfaces/sync_provider.dart';
 import '../../domain/models/photo_info_font.dart';
 import '../../domain/models/slide_duration.dart';
 import '../../domain/models/photo_order.dart';
-import '../../infrastructure/repositories/hybrid_photo_repository.dart';
 import '../../infrastructure/services/photo_service.dart';
+import '../../infrastructure/services/shared_photo_folders.dart';
 import '../../infrastructure/services/native_updater_service.dart';
 import '../../infrastructure/services/update_service.dart';
 import '../../infrastructure/services/webdav_source_config.dart';
@@ -30,14 +28,6 @@ import '../../infrastructure/services/keep_alive_service.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../widgets/settings_controls.dart';
 import '../widgets/slideshow_preview.dart';
-
-const PermissionRequestOption _devicePhotoPermissionRequest =
-    PermissionRequestOption(
-      androidPermission: AndroidPermission(
-        type: RequestType.image,
-        mediaLocation: false,
-      ),
-    );
 
 /// What the user wants to do after leaving the settings.
 enum SettingsResult { addPhotos }
@@ -147,10 +137,6 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   String _defaultFolderPath = '';
   String _appVersion = '';
   
-  // Device photos album selection (Android only)
-  List<AssetPathEntity> _availableAlbums = [];
-  String? _selectedAlbumId;
-  bool _isLoadingAlbums = false;
   
   // Track original values to detect changes
   late String _originalSyncType;
@@ -180,12 +166,9 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _pairPortraitPhotos = config.pairPortraitPhotos;
     _showNewPhotosFirst = config.showNewPhotosFirst;
     _newPhotoDurationSeconds = config.newPhotoDurationSeconds;
-    // Without a sync source: local_folder if a folder is set, otherwise
-    // app_folder on Android, local_folder on Desktop
-    final hasCustomFolder = config.customPhotoPath?.isNotEmpty ?? false;
-    final defaultSyncType =
-        _isAndroid && !hasCustomFolder ? 'app_folder' : 'local_folder';
-    _syncType = config.activeSourceType.isEmpty ? defaultSyncType : config.activeSourceType;
+    _syncType = config.activeSourceType.isEmpty
+        ? 'local_folder'
+        : config.activeSourceType;
     _localFolderPath = config.customPhotoPath ?? '';
     _syncIntervalMinutes = config.syncIntervalMinutes;
     _deleteOrphanedFiles = config.deleteOrphanedFiles;
@@ -272,18 +255,6 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     _originalSyncType = _syncType;
     _originalWebDavSourceConfig = nextcloudConfig;
     
-    // Load saved album selection for device_photos mode
-    final devicePhotosConfig = config.getSourceConfig('device_photos');
-    _selectedAlbumId = devicePhotosConfig['albumId'] as String?;
-    
-    // If device_photos is active, auto-load albums (permission already granted)
-    if (_syncType == 'device_photos') {
-      // Use post-frame callback to avoid calling setState during build
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _loadDeviceAlbums();
-      });
-    }
-
     if (_syncType == 'nextcloud_link' &&
         nextcloudConfig.url.isNotEmpty &&
         _nextcloudFolderSyncMode == WebDavFolderSyncMode.selectedFolders) {
@@ -407,17 +378,12 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   }
 
   void _savePhotoSource(ConfigProvider config) {
-    // app_folder and local_folder both use empty activeSourceType (no sync)
-    final isLocalMode = _syncType == 'local_folder' || _syncType == 'app_folder';
-    config.activeSourceType = isLocalMode ? '' : _syncType;
-    
-    // Set custom photo path for local folder mode
-    if (_syncType == 'local_folder') {
-      config.customPhotoPath = _localFolderPath.isNotEmpty ? _localFolderPath : null;
-    } else {
-      config.customPhotoPath = null;
-    }
-    
+    // Photos in a local folder are read directly, without a sync source
+    final isLocalFolder = _syncType == 'local_folder';
+    config.activeSourceType = isLocalFolder ? '' : _syncType;
+    config.customPhotoPath =
+        isLocalFolder && _localFolderPath.isNotEmpty ? _localFolderPath : null;
+
     if (_syncType == 'nextcloud_link') {
       final webDavConfig = _buildWebDavSourceConfig(
         url: _nextcloudUrlController.text.trim(),
@@ -656,10 +622,8 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
         _formatDuration(_slideDurationSeconds),
       ),
       _Section.source => switch (_syncType) {
-        'device_photos' => l10n.devicePhotos,
         'nextcloud_link' => l10n.nextcloud,
-        'local_folder' => l10n.localFolder,
-        _ => l10n.appFolder,
+        _ => l10n.localFolder,
       },
       _Section.overlays =>
         _showClock
@@ -1284,18 +1248,6 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
             l10n.localFolder,
             l10n.localFolderSubtitle,
           ),
-          if (_isAndroid) ...[
-            _buildSourceRow(
-              'device_photos',
-              l10n.devicePhotos,
-              l10n.devicePhotosSubtitle,
-            ),
-            _buildSourceRow(
-              'app_folder',
-              l10n.appFolder,
-              l10n.appFolderSubtitle,
-            ),
-          ],
           _buildSourceRow(
             'nextcloud_link',
             l10n.nextcloud,
@@ -1304,19 +1256,10 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
         ],
       ),
       switch (_syncType) {
-        'device_photos' => _buildDevicePhotosPanel(),
         'nextcloud_link' => _buildNextcloudPanel(),
-        'local_folder' => _buildLocalFolderPanel(),
-        _ => SettingsPanel(
-          children: [
-            SettingsRow(
-              title: _getDefaultFolderPath(),
-              subtitle: l10n.appFolderWarning,
-            ),
-          ],
-        ),
+        _ => _buildLocalFolderPanel(),
       },
-      if (_syncType == 'local_folder' || _syncType == 'app_folder')
+      if (_syncType == 'local_folder')
         SettingsPanel(
           children: [
             SettingsRow(
@@ -1351,127 +1294,24 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   Future<void> _selectSource(String type) async {
     if (type == 'local_folder' && _isAndroid) {
       if (!await _requestPhotoPermission() || !mounted) return;
-      // The app folder has its own entry, so start with the camera folder
       if (_localFolderPath.isEmpty) {
-        final dcim = await _getDcimPath();
+        final dcim = await getDcimPath();
         if (!mounted) return;
         _localFolderPath = dcim;
       }
     }
     setState(() => _syncType = type);
-    // Auto-load albums when switching to device_photos
-    if (type == 'device_photos' && _availableAlbums.isEmpty) {
-      _loadDeviceAlbums();
-    }
   }
 
   /// Android only: asks for access to photos outside the app folder.
   Future<bool> _requestPhotoPermission() async {
-    final permission = await PhotoManager.requestPermissionExtend(
-      requestOption: _devicePhotoPermissionRequest,
-    );
-    if (!permission.hasAccess && mounted) {
+    final granted = await requestPhotoAccess();
+    if (!granted && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.photoPermissionDenied)),
       );
     }
-    return permission.hasAccess;
-  }
-
-  /// Android only: the shared DCIM folder, e.g. /storage/emulated/0/DCIM.
-  Future<String> _getDcimPath() async =>
-      '${(await _getStorageRoots()).first}/DCIM';
-
-  /// Android only: the internal storage, followed by SD cards and USB drives.
-  Future<List<String>> _getStorageRoots() async {
-    final roots = <String>{};
-    try {
-      // <root>/Android/data/<app id>/files
-      final appDirs = [
-        await getExternalStorageDirectory(),
-        ...?await getExternalStorageDirectories(),
-      ];
-      for (final dir in appDirs.nonNulls) {
-        if (dir.path.contains('/Android/')) {
-          roots.add(dir.path.split('/Android/').first);
-        }
-      }
-    } catch (_) {
-      // Keep what was found
-    }
-    return roots.isEmpty ? ['/storage/emulated/0'] : roots.toList();
-  }
-
-  /// Android only: Device photos album selector using MediaStore
-  Widget _buildDevicePhotosPanel() {
-    final l10n = AppLocalizations.of(context)!;
-    final String album;
-    if (_isLoadingAlbums) {
-      album = l10n.loadingAlbums;
-    } else if (_selectedAlbumId == null) {
-      album = l10n.allPhotos;
-    } else {
-      album = _availableAlbums
-              .where((album) => album.id == _selectedAlbumId)
-              .firstOrNull
-              ?.name ??
-          l10n.oneAlbum;
-    }
-    return SettingsPanel(
-      children: [
-        SettingsRow(
-          title: l10n.photoAlbum,
-          subtitle: album,
-          control: SettingsButton(
-            label: l10n.change,
-            onPressed: _isLoadingAlbums ? null : _chooseAlbum,
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Reads the albums again, so that new ones show up, and lets the user pick.
-  Future<void> _chooseAlbum() async {
-    await _loadDeviceAlbums();
-    if (!mounted || _availableAlbums.isEmpty) return;
-    
-    final s = SettingsScale.factorFor(MediaQuery.sizeOf(context));
-    final choices = [
-      SettingsChoice<String?>(null, AppLocalizations.of(context)!.allPhotos),
-      for (final album in _availableAlbums)
-        if (!album.isAll) SettingsChoice<String?>(album.id, album.name),
-    ];
-    // Wrapped in a list, because null stands for all photos
-    final picked = await showDialog<List<String?>>(
-      context: context,
-      builder: (dialogContext) => SettingsScale(
-        scale: s,
-        child: SimpleDialog(
-          title: Text(
-            AppLocalizations.of(context)!.photoAlbum,
-            style: TextStyle(fontSize: 32 * s),
-          ),
-          children: [
-            for (final choice in choices)
-              SettingsRow(
-                title: choice.label,
-                onTap: () => Navigator.of(dialogContext).pop([choice.value]),
-                control: choice.value == _selectedAlbumId
-                    ? Icon(
-                        Icons.check,
-                        size: 36 * s,
-                        color: SettingsColors.accent,
-                      )
-                    : null,
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _selectedAlbumId = picked.single);
-    _onAlbumSelected(picked.single);
+    return granted;
   }
 
   /// Local folder with Change button
@@ -1489,7 +1329,6 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
             mainAxisSize: MainAxisSize.min,
             spacing: 10,
             children: [
-              // On Android the default is the app folder, which has its own entry
               if (!_isAndroid && _localFolderPath.isNotEmpty)
                 SettingsButton(
                   label: l10n.reset,
@@ -1550,50 +1389,6 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
       (1.6 * SettingsScale.factorFor(screen)).clamp(1.0, 1.6);
 
 
-  Future<void> _loadDeviceAlbums() async {
-    setState(() => _isLoadingAlbums = true);
-    
-    try {
-      if (!await _requestPhotoPermission()) {
-        if (mounted) setState(() => _isLoadingAlbums = false);
-        return;
-      }
-      
-      final albums = await PhotoManager.getAssetPathList(type: RequestType.image);
-      
-      // Load current selection from config
-      final photoRepo = context.read<PhotoRepository>();
-      String? currentAlbumId;
-      if (photoRepo is HybridPhotoRepository) {
-        final config = context.read<ConfigProvider>();
-        final sourceConfig = config.getSourceConfig('device_photos');
-        currentAlbumId = sourceConfig['albumId'] as String?;
-      }
-      
-      if (mounted) {
-        setState(() {
-          _availableAlbums = albums;
-          _selectedAlbumId = currentAlbumId;
-          _isLoadingAlbums = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoadingAlbums = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.errorLoadingAlbums(e.toString()))),
-        );
-      }
-    }
-  }
-  
-  void _onAlbumSelected(String? albumId) {
-    final photoRepo = context.read<PhotoRepository>();
-    if (photoRepo is HybridPhotoRepository) {
-      photoRepo.setSelectedAlbum(albumId);
-    }
-  }
-  
   String _getDefaultFolderPath() {
     return _defaultFolderPath.isNotEmpty ? _defaultFolderPath : AppLocalizations.of(context)!.loading;
   }
@@ -1605,7 +1400,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
         // Not Android's own picker: many photo frames lack it, and the plugin
         // hides the error, so that the button would seem to do nothing
         if (!await _requestPhotoPermission()) return;
-        final roots = await _getStorageRoots();
+        final roots = await getStorageRoots();
         if (!mounted) return;
         selectedDirectory = await pickFolder(
           context,

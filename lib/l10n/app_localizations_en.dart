@@ -212,24 +212,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionPhotoSource => 'Photo source';
 
   @override
-  String get appFolder => 'App folder';
-
-  @override
-  String get appFolderSubtitle =>
-      'Photos in the app\'s own folder, deleted when the app is uninstalled';
-
-  @override
-  String get appFolderWarning =>
-      'Copy photos to this folder. They will be deleted when uninstalling the app.';
-
-  @override
-  String get devicePhotos => 'Device photos';
-
-  @override
-  String get devicePhotosSubtitle =>
-      'Photos and albums from Android\'s photo library';
-
-  @override
   String get localFolder => 'Local folder';
 
   @override
@@ -247,19 +229,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loading => 'Loading...';
 
   @override
-  String get loadingAlbums => 'Loading albums...';
-
-  @override
-  String get oneAlbum => 'One album';
-
-  @override
   String get load => 'Load';
-
-  @override
-  String get photoAlbum => 'Photo album';
-
-  @override
-  String get allPhotos => 'All photos';
 
   @override
   String get change => 'Change';
@@ -269,11 +239,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoPermissionDenied => 'Photo permission denied';
-
-  @override
-  String errorLoadingAlbums(String error) {
-    return 'Error loading albums: $error';
-  }
 
   @override
   String failedToPickFolder(String error) {
