@@ -836,4 +836,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get updateProblemRefused =>
       'Der Hersteller dieses Geräts sperrt die Installation von Apps, auch mit Root. Dieses Update lässt sich nur am Computer installieren.';
+
+  @override
+  String get fileAccessStillMissing =>
+      'Die App kann im Fotoordner noch nichts ändern. Starte den Rahmen neu. Falls das nicht hilft, siehe README auf GitHub.';
 }

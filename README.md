@@ -169,6 +169,13 @@ adb shell pm grant io.github.skyjumpy.openphotoframe android.permission.READ_EXT
 adb shell pm grant io.github.skyjumpy.openphotoframe android.permission.ACCESS_MEDIA_LOCATION
 ```
 
+Some frames with Android 11 still use the old storage system (`adb shell getprop persist.sys.fuse` prints `false`) and ignore the first command. If the app can't use the photo folder there, also run this and restart the app. It relies on `REQUEST_INSTALL_PACKAGES` from above:
+
+```bash
+adb shell pm grant io.github.skyjumpy.openphotoframe android.permission.WRITE_EXTERNAL_STORAGE
+adb shell am force-stop io.github.skyjumpy.openphotoframe
+```
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a pull request.

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -241,6 +243,10 @@ void main() {
     });
     final granted = <int>{};
     var hasSettingsPage = false;
+    final temp = Directory.systemTemp.createTempSync('settings_test');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    // Leads to a folder that nobody can write to, until access is granted
+    final folder = Link('${temp.path}/photos')..createSync('/proc');
     messenger.setMockMethodCallHandler(permissions, (call) async {
       if (call.method == 'checkPermissionStatus') {
         return granted.contains(call.arguments) ? 1 : 0;
@@ -255,7 +261,7 @@ void main() {
           ? granted.contains(Permission.systemAlertWindow.value)
           : null,
     );
-    await openSettings(tester, MemoryConfig()..customPhotoPath = '/photos');
+    await openSettings(tester, MemoryConfig()..customPhotoPath = folder.path);
 
     await tap(tester, find.text('Photo source'));
     await tap(tester, find.text('Allow'));
@@ -265,6 +271,12 @@ void main() {
     hasSettingsPage = true;
     await tap(tester, find.text('Allow'));
     expect(granted, contains(Permission.manageExternalStorage.value));
+    // Some frames refuse the access nevertheless
+    expect(find.textContaining('Restart the frame'), findsOneWidget);
+    expect(find.text('Receive and delete photos'), findsOneWidget);
+
+    folder.updateSync((Directory('${temp.path}/writable')..createSync()).path);
+    await tap(tester, find.text('Allow'));
     expect(find.text('Receive and delete photos'), findsNothing);
 
     await tap(tester, find.text('Device'));

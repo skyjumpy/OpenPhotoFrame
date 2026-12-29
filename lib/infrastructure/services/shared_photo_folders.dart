@@ -49,30 +49,48 @@ Future<bool> requestPhotoAccess() async {
   return isGranted;
 }
 
-/// Android only: whether the app still needs [requestFileAccess] to add,
-/// replace and delete files in shared folders. Always false before Android 11,
-/// where Android asks for it when it is needed.
-Future<bool> isFileAccessMissing() async {
+/// Whether the app can really add and delete files in [folder].
+///
+/// This tries it, because the permissions don't tell: some frames refuse the
+/// access although Android reports the permission as granted, or the reverse.
+bool canWriteTo(Directory folder) {
+  // Named like an unfinished file of Syncthing, which it does not send
+  final test = File('${folder.path}/.syncthing.openphotoframe-test.tmp');
+  try {
+    test.createSync();
+    test.deleteSync();
+    return true;
+  } on FileSystemException catch (e) {
+    _log.warning('Cannot write to ${folder.path}', e);
+    return false;
+  }
+}
+
+/// Android only: whether the settings should offer [requestFileAccess] for
+/// [folder]. Always false before Android 11, where Android asks for it when it
+/// is needed.
+Future<bool> isFileAccessMissing(Directory folder) async {
   try {
     final status = await Permission.manageExternalStorage.status;
-    return !status.isGranted && !status.isRestricted;
+    return !status.isRestricted && !canWriteTo(folder);
   } on MissingPluginException {
     return false; // Not on Android
   }
 }
 
 /// Android only: asks for permission to add, replace and delete files in
-/// shared folders, unless it was already granted.
+/// shared folders, unless it was already granted. The answer doesn't tell
+/// whether it works, see [canWriteTo].
 ///
 /// Since Android 11 this opens a page of Android's settings. Throws a
 /// [PlatformException] if the device has no such page.
-Future<bool> requestFileAccess() async {
-  if (await isFileAccessMissing()) {
-    return await Permission.manageExternalStorage.request().isGranted;
+Future<void> requestFileAccess() async {
+  final status = await Permission.manageExternalStorage.status;
+  if (status.isRestricted) {
+    await Permission.storage.request(); // Before Android 11
+  } else if (!status.isGranted) {
+    await Permission.manageExternalStorage.request();
   }
-  // Newer versions refuse this one, but there the access is not missing
-  return await Permission.storage.request().isGranted ||
-      await Permission.manageExternalStorage.isGranted;
 }
 
 /// Android only: gives [config] a folder if it has no photo source.

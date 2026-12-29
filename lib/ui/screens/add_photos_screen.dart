@@ -108,28 +108,19 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
 
   /// Shared folders need a permission.
   Future<bool> _ensureWritable(Directory folder) async {
-    if (await _isWritable(folder)) return true;
-    if (!Platform.isAndroid) return false;
-    try {
-      return await requestFileAccess() && await _isWritable(folder);
-    } on PlatformException catch (e) {
-      _log.warning('Cannot ask for access to files', e);
-      return false;
-    }
-  }
-
-  Future<bool> _isWritable(Directory folder) async {
-    // Named like an unfinished file of Syncthing, which it does not send
-    final test = File('${folder.path}/.syncthing.openphotoframe-test.tmp');
     try {
       await folder.create(recursive: true);
-      await test.create();
-      await test.delete();
-      return true;
     } on FileSystemException catch (e) {
-      _log.warning('Cannot write to ${folder.path}', e);
-      return false;
+      _log.warning('Cannot create ${folder.path}', e);
     }
+    if (canWriteTo(folder)) return true;
+    if (!Platform.isAndroid) return false;
+    try {
+      await requestFileAccess();
+    } on PlatformException catch (e) {
+      _log.warning('Cannot ask for access to files', e);
+    }
+    return canWriteTo(folder);
   }
 
   /// Follows the Wi-Fi: opens the page, moves it to a new address, or closes it

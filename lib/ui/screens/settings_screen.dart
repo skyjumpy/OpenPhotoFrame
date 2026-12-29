@@ -1283,7 +1283,7 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
                 subtitle: l10n.fileAccessSubtitle,
                 control: SettingsButton(
                   label: l10n.allow,
-                  onPressed: () => _requestPermission(requestFileAccess),
+                  onPressed: _requestFileAccess,
                 ),
               ),
             SettingsRow(
@@ -2204,7 +2204,8 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
   /// Looks for permissions that only newer versions of Android need.
   Future<void> _checkPermissions() async {
     if (!_isAndroid) return;
-    final fileAccessMissing = await isFileAccessMissing();
+    final fileAccessMissing = _localFolderPath.isNotEmpty &&
+        await isFileAccessMissing(Directory(_localFolderPath));
     final canOpenByItself = await NativeScreenControlService.canOpenByItself();
     if (!mounted) return;
     setState(() {
@@ -2213,17 +2214,28 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
     });
   }
 
-  /// Runs [request], which opens a page of Android's settings.
-  Future<void> _requestPermission(Future<void> Function() request) async {
+  Future<void> _requestFileAccess() async {
+    if (!await _requestPermission(requestFileAccess)) return;
+    if (mounted && _isFileAccessMissing) {
+      _showMessage(AppLocalizations.of(context)!.fileAccessStillMissing);
+    }
+  }
+
+  /// Runs [request], which opens a page of Android's settings. Returns false
+  /// after telling the user that there is no such page.
+  Future<bool> _requestPermission(Future<void> Function() request) async {
+    var hasPage = true;
     try {
       await request();
     } on PlatformException catch (e) {
       debugPrint('Could not open the Android settings: $e');
+      hasPage = false;
       if (mounted) {
         _showMessage(AppLocalizations.of(context)!.permissionPageMissing);
       }
     }
     await _checkPermissions();
+    return hasPage;
   }
 
   Future<void> _requestDeviceAdmin() async {

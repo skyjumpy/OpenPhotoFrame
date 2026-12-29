@@ -1489,6 +1489,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The manufacturer of this device blocks the installation of apps, also as root. This update can only be installed from a computer.'**
   String get updateProblemRefused;
+
+  /// No description provided for @fileAccessStillMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The app still can’t change anything in the photo folder. Restart the frame. If that doesn’t help, see the README on GitHub.'**
+  String get fileAccessStillMissing;
 }
 
 class _AppLocalizationsDelegate

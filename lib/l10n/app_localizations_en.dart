@@ -829,4 +829,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateProblemRefused =>
       'The manufacturer of this device blocks the installation of apps, also as root. This update can only be installed from a computer.';
+
+  @override
+  String get fileAccessStillMissing =>
+      'The app still can’t change anything in the photo folder. Restart the frame. If that doesn’t help, see the README on GitHub.';
 }

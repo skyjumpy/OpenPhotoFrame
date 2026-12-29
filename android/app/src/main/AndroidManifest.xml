@@ -15,8 +15,10 @@
     <!-- Android 10 and newer hide the place where a photo was taken without this -->
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
     <!-- Receiving, replacing and deleting photos in shared folders: the first
-         for Android 10 and older, the second for newer versions -->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
+         for Android 10 and older, the second for newer versions. Some frames
+         with Android 11 still use the old storage (sdcardfs), which ignores the
+         second one and needs the first, see the README. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
     <!-- Android 10 and newer let the app open by itself (after switching on, in
          the morning, after an update) only with this. It shows no overlays. -->

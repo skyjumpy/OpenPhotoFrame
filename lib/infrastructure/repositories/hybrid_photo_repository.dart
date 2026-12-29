@@ -294,7 +294,7 @@ class HybridPhotoRepository implements PhotoRepository {
       // Shared folders need a permission. Ask for it only now, because the
       // app's own folder works without.
       if (!Platform.isAndroid) rethrow;
-      if (!await requestFileAccess()) rethrow;
+      await requestFileAccess();
       await file.delete();
     }
   }

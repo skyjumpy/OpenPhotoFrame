@@ -353,5 +353,6 @@
   "fileAccess": "Fotos empfangen und löschen",
   "fileAccessSubtitle": "Android lässt die App die Fotos bisher nur ansehen. Erlaube den Zugriff auf alle Dateien.",
   "permissionPageMissing": "Dieses Gerät hat dafür keine Einstellungsseite. Die Erlaubnis lässt sich am Computer mit ADB erteilen, siehe README auf GitHub.",
-  "updateProblemRefused": "Der Hersteller dieses Geräts sperrt die Installation von Apps, auch mit Root. Dieses Update lässt sich nur am Computer installieren."
+  "updateProblemRefused": "Der Hersteller dieses Geräts sperrt die Installation von Apps, auch mit Root. Dieses Update lässt sich nur am Computer installieren.",
+  "fileAccessStillMissing": "Die App kann im Fotoordner noch nichts ändern. Starte den Rahmen neu. Falls das nicht hilft, siehe README auf GitHub."
 }

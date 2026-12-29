@@ -89,24 +89,31 @@ void main() {
 
     tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+    final readOnly = Directory('/proc'); // Even for root
+
     test('before Android 11 only the storage permission is needed', () async {
-      answer(
-        {Permission.manageExternalStorage: PermissionStatus.restricted},
-        {Permission.storage: PermissionStatus.granted},
-      );
-      expect(await isFileAccessMissing(), isFalse);
-      expect(await requestFileAccess(), isTrue);
+      answer({Permission.manageExternalStorage: PermissionStatus.restricted});
+      expect(await isFileAccessMissing(readOnly), isFalse);
+      await requestFileAccess();
       expect(requested, [Permission.storage]);
     });
 
     test('newer versions need access to all files', () async {
-      answer(
-        {Permission.storage: PermissionStatus.granted},
-        {Permission.manageExternalStorage: PermissionStatus.granted},
-      );
-      expect(await isFileAccessMissing(), isTrue);
-      expect(await requestFileAccess(), isTrue);
+      answer({Permission.storage: PermissionStatus.granted});
+      expect(await isFileAccessMissing(readOnly), isTrue);
+      await requestFileAccess();
       expect(requested, [Permission.manageExternalStorage]);
+    });
+
+    test('the folder counts, not what the permission says', () async {
+      answer({Permission.manageExternalStorage: PermissionStatus.granted});
+      expect(await isFileAccessMissing(readOnly), isTrue);
+      await requestFileAccess();
+      expect(requested, isEmpty);
+
+      answer({});
+      expect(await isFileAccessMissing(appFolder), isFalse);
+      expect(appFolder.listSync(), isEmpty);
     });
 
     test('the place of photos is asked for, but not necessary', () async {
