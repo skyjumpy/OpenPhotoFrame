@@ -1,0 +1,118 @@
+name: Build phone app
+
+# The app that sends photos from a phone to the frame, see the folder phone.
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'phone/**'
+      - '.github/workflows/build-phone-app.yml'
+  pull_request:
+    paths:
+      - 'phone/**'
+      - '.github/workflows/build-phone-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-phone-app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: phone
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+
+      - run: flutter pub get
+
+      - run: flutter analyze
+
+      - run: flutter test
+
+      # The same key as for the frame app, see build-apk.yml
+      - name: Setup signing key
+        env:
+          APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
+        run: |
+          if [[ -z "$APK_SIGNING_KEY" ]]; then
+            echo "::warning::APK_SIGNING_KEY secret is not set. Only checking that the app builds."
+            exit 0
+          fi
+          echo "SIGNED=true" >> $GITHUB_ENV
+          (umask 077; echo "$APK_SIGNING_KEY" | tr -d '\r' > /tmp/signing.pem)
+          openssl pkcs12 -export -inkey /tmp/signing.pem -in /tmp/signing.pem \
+            -out /tmp/keystore.p12 -name "release" -passout pass:android
+          rm /tmp/signing.pem
+          cat > android/key.properties << EOF
+          storePassword=android
+          keyPassword=android
+          keyAlias=release
+          storeFile=/tmp/keystore.p12
+          EOF
+
+      # One file for all phones, so that nobody has to choose
+      - name: Build APK
+        run: |
+          flutter build apk --release --target-platform android-arm,android-arm64 \
+            --build-name "1.0.${GITHUB_RUN_NUMBER}" --build-number "$GITHUB_RUN_NUMBER"
+          mv build/app/outputs/flutter-apk/app-release.apk /tmp/SendToFrame.apk
+
+      # The upload page of the frame links to the release phone-app, which holds
+      # the build of master. Pull requests go to phone-app-test, and also fill
+      # phone-app as long as it does not exist.
+      - name: Publish APK
+        if: >-
+          env.SIGNED == 'true' && github.event_name != 'workflow_dispatch' &&
+          (github.event_name == 'push' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const isTest = context.eventName === 'pull_request';
+            const sha = isTest ? context.payload.pull_request.head.sha : context.sha;
+
+            async function publish(tag, name, onlyIfMissing) {
+              const body = `Sends photos from an Android phone to Open Photo Frame.\n\nVersion 1.0.${context.runNumber}, commit ${sha}`;
+              let release;
+              try {
+                release = (await github.rest.repos.getReleaseByTag({ owner, repo, tag })).data;
+                if (onlyIfMissing) return;
+                await github.rest.repos.updateRelease({ owner, repo, release_id: release.id, name, body });
+              } catch (e) {
+                if (e.status !== 404) throw e;
+                release = (await github.rest.repos.createRelease({
+                  owner, repo, tag_name: tag, target_commitish: 'master', prerelease: true, name, body,
+                })).data;
+              }
+              for (const asset of release.assets) {
+                await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+              }
+              await github.rest.repos.uploadReleaseAsset({
+                owner, repo, release_id: release.id, name: 'SendToFrame.apk',
+                data: fs.readFileSync('/tmp/SendToFrame.apk'),
+              });
+            }
+
+            if (isTest) await publish('phone-app-test', 'Phone app (test version)', false);
+            await publish('phone-app', 'Phone app', isTest);

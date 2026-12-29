@@ -208,8 +208,13 @@ class JsonConfigService extends ConfigProvider {
     await tempFile.rename(file.path);
   }
 
+  Future<void> _lastSave = Future.value();
+
+  /// Runs one after the other, because all saves use the same temporary file.
   @override
-  Future<void> save() async {
+  Future<void> save() => _lastSave = _lastSave.then((_) => _save());
+
+  Future<void> _save() async {
     if (_configFile == null) {
       _log.warning("Cannot save config: config file not initialized");
       return;
@@ -330,6 +335,42 @@ class JsonConfigService extends ConfigProvider {
       path,
       rounded == 0 ? null : rounded,
     );
+  }
+
+  @override
+  String? getPhotoComment(String path) {
+    final comment = (_config['photo_comments'] as Map<String, dynamic>?)?[path];
+    return comment is String ? comment : null;
+  }
+
+  @override
+  void setPhotoComment(String path, String? value) =>
+      _setForPhoto('photo_comments', path, value);
+
+  @override
+  void copyPhotoChoices(String from, String to) {
+    for (final key in [
+      'photo_comments',
+      for (final isPortraitAlone in [false, true]) ...[
+        _photoKey('photo_fits', isPortraitAlone),
+        _photoKey('photo_positions', isPortraitAlone),
+      ],
+    ]) {
+      final choice = (_config[key] as Map<String, dynamic>?)?[from];
+      if (choice != null) _setForPhoto(key, to, choice);
+    }
+  }
+
+  @override
+  String? get phoneAppKey => _config['phone_app_key'];
+
+  @override
+  set phoneAppKey(String? value) {
+    if (value == null) {
+      _config.remove('phone_app_key');
+    } else {
+      _config['phone_app_key'] = value;
+    }
   }
 
   String _photoKey(String key, bool isPortraitAlone) =>

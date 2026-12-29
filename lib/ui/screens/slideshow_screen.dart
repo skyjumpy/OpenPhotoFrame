@@ -1422,7 +1422,12 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             ),
 
           // 3. Photo Info Overlay
-          if (config.showPhotoInfo && _currentPhoto != null)
+          // Comments were written to be seen, so they don't depend on the setting
+          if (_currentPhoto != null &&
+              (config.showPhotoInfo ||
+                  _photosOnScreen.any(
+                    (p) => config.getPhotoComment(p.file.path) != null,
+                  )))
             _sideBySide([
               for (final photo in _photosOnScreen)
                 PhotoInfoOverlay(
@@ -1434,6 +1439,8 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
                       ? _locationNames[photo.file.path]
                       : null,
                   font: config.photoInfoFont,
+                  comment: config.getPhotoComment(photo.file.path),
+                  showDetails: config.showPhotoInfo,
                 ),
             ]),
 

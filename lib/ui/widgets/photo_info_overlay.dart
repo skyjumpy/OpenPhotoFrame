@@ -4,13 +4,20 @@ import 'package:intl/intl.dart';
 import '../../domain/models/photo_entry.dart';
 import '../../domain/models/photo_info_font.dart';
 
-/// Overlay widget that displays photo metadata (date, location).
+/// Overlay widget that displays what is known about a photo (comment, date,
+/// location).
 class PhotoInfoOverlay extends StatelessWidget {
   final PhotoEntry photo;
   final String position; // 'bottomRight', 'bottomLeft', 'topRight', 'topLeft'
   final String size; // 'small', 'medium', 'large'
   final String? locationName; // Resolved location name from geocoding
   final PhotoInfoFont font;
+
+  /// What the sender wrote about the photo.
+  final String? comment;
+
+  /// Whether to show the date and the location, and not only the comment.
+  final bool showDetails;
 
   const PhotoInfoOverlay({
     super.key,
@@ -19,6 +26,8 @@ class PhotoInfoOverlay extends StatelessWidget {
     this.size = 'small',
     this.locationName,
     this.font = PhotoInfoFont.standard,
+    this.comment,
+    this.showDetails = true,
   });
 
   Alignment get _alignment {
@@ -75,14 +84,15 @@ class PhotoInfoOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     // Build info lines
     final List<String> infoLines = [];
+    if (comment != null) infoLines.add(comment!);
     
     // Add capture date only if known from EXIF or the file name (no fallback to file date)
-    if (photo.captureDate != null) {
+    if (showDetails && photo.captureDate != null) {
       infoLines.add(_formatDate(photo.captureDate!));
     }
     
     // Add location if available
-    if (locationName != null && locationName!.isNotEmpty) {
+    if (showDetails && locationName != null && locationName!.isNotEmpty) {
       infoLines.add(locationName!);
     }
     
@@ -118,6 +128,12 @@ class PhotoInfoOverlay extends StatelessWidget {
   Widget _buildTextLine(String text) {
     return Text(
       text,
+      // Only a comment can be too long for one line
+      maxLines: 3,
+      overflow: TextOverflow.ellipsis,
+      textAlign: _crossAxisAlignment == CrossAxisAlignment.end
+          ? TextAlign.end
+          : TextAlign.start,
       style: TextStyle(
         fontFamily: font.family,
         fontFeatures: font.features,

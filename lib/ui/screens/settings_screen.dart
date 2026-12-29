@@ -1270,6 +1270,19 @@ class _SettingsViewState extends State<_SettingsView> with WidgetsBindingObserve
                 onPressed: () => _close(SettingsResult.addPhotos),
               ),
             ),
+            if (context.watch<ConfigProvider>().phoneAppKey != null)
+              SettingsRow(
+                title: l10n.phoneApp,
+                subtitle: l10n.phoneAppSubtitle,
+                control: SettingsButton(
+                  label: l10n.phoneAppDisconnect,
+                  onPressed: () {
+                    final config = context.read<ConfigProvider>();
+                    config.phoneAppKey = null;
+                    _writeConfig(config);
+                  },
+                ),
+              ),
           ],
         ),
     ];

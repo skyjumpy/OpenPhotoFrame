@@ -342,5 +342,9 @@
     }
   },
   "addPhotosNoWifi": "Der Rahmen ist nicht mit dem WLAN verbunden. Sobald er es ist, erscheint hier der Code.",
-  "addPhotosNotWritable": "Die App darf im Fotoordner nichts speichern. Wähle in den Einstellungen einen anderen Ordner oder erlaube der App den Zugriff auf den Speicher."
+  "addPhotosNotWritable": "Die App darf im Fotoordner nichts speichern. Wähle in den Einstellungen einen anderen Ordner oder erlaube der App den Zugriff auf den Speicher.",
+  "addPhotosAppHint": "Auf Android-Handys geht es noch einfacher mit der App „An Rahmen senden“. Die Seite hinter dem Code hilft beim Einrichten.",
+  "phoneApp": "App „An Rahmen senden“",
+  "phoneAppSubtitle": "Verbundene Handys können jederzeit Fotos senden. Trennen gilt für alle Handys.",
+  "phoneAppDisconnect": "Alle trennen"
 }

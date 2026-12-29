@@ -1423,6 +1423,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage.'**
   String get addPhotosNotWritable;
+
+  /// No description provided for @addPhotosAppHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On Android phones it is even easier with the app “Send to frame”. The page behind the code helps to set it up.'**
+  String get addPhotosAppHint;
+
+  /// No description provided for @phoneApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App “Send to frame”'**
+  String get phoneApp;
+
+  /// No description provided for @phoneAppSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected phones can send photos at any time. Disconnecting applies to all phones.'**
+  String get phoneAppSubtitle;
+
+  /// No description provided for @phoneAppDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect all'**
+  String get phoneAppDisconnect;
 }
 
 class _AppLocalizationsDelegate

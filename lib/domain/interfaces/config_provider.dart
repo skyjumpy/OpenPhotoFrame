@@ -47,6 +47,18 @@ abstract class ConfigProvider extends ChangeNotifier {
   double getPhotoPosition(String path, {bool isPortraitAlone = false});
   void setPhotoPosition(String path, double value, {bool isPortraitAlone = false});
   
+  /// What the sender wrote about a photo, or null.
+  String? getPhotoComment(String path);
+  void setPhotoComment(String path, String? value);
+
+  /// Gives a photo everything that was chosen for another one.
+  void copyPhotoChoices(String from, String to);
+
+  /// Key with which the phone app may send photos to this frame at any time.
+  /// Null if no phone was connected.
+  String? get phoneAppKey;
+  set phoneAppKey(String? value);
+  
   // Sync settings
   int get syncIntervalMinutes; // 0 = disabled, otherwise interval in minutes
   set syncIntervalMinutes(int value);

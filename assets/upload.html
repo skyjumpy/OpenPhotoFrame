@@ -28,6 +28,9 @@
   .panel { margin-top: 24px; padding: 20px; border-radius: 16px; background: #15171a; }
   .panel p { margin: 0; }
   #headline { color: #f3f4f6; font-size: 20px; font-weight: 500; }
+  #app-title { color: #f3f4f6; font-size: 20px; font-weight: 500; }
+  #app-hint { margin-top: 16px; }
+  a.button { text-decoration: none; }
   progress {
     display: block; width: 100%; height: 12px; margin: 16px 0; border: 0;
     border-radius: 6px; overflow: hidden; background: #2b2e33;
@@ -60,6 +63,14 @@
   <button class="button" id="done" hidden></button>
 </div>
 
+<div class="panel" id="app" hidden>
+  <p id="app-title"></p>
+  <p id="app-intro"></p>
+  <a class="button" id="app-install" href="https://github.com/skyjumpy/openphotoframe/releases/download/phone-app/SendToFrame.apk"></a>
+  <button class="button" id="app-connect"></button>
+  <p id="app-hint" hidden></p>
+</div>
+
 <script>
 'use strict';
 const texts = {
@@ -83,6 +94,11 @@ const texts = {
     offline: 'The frame does not answer. Is the phone on the same Wi-Fi? If the code is no longer shown on the frame, open it again and scan the new one.',
     bye: 'Thank you! The frame now shows the photos.',
     byeReview: 'The frame now shows the photo that arrived last. Swipe there to see the others.',
+    appTitle: 'Send even faster',
+    appIntro: 'With the app “Send to frame” you share photos directly from your gallery.',
+    appInstall: '1. Install the app',
+    appConnect: '2. Connect it with this frame',
+    appHint: 'Did nothing happen? Then the app is not installed yet.',
   },
   de: {
     title: 'Fotos an den Bilderrahmen senden',
@@ -104,6 +120,11 @@ const texts = {
     offline: 'Der Rahmen antwortet nicht. Ist das Handy im selben WLAN? Falls der Code am Rahmen nicht mehr zu sehen ist, öffne ihn dort noch einmal und scanne den neuen.',
     bye: 'Danke! Der Rahmen zeigt jetzt die Fotos.',
     byeReview: 'Der Rahmen zeigt jetzt das zuletzt angekommene Foto. Wische dort seitlich zu den anderen.',
+    appTitle: 'Noch schneller senden',
+    appIntro: 'Mit der App „An Rahmen senden“ teilst du Fotos direkt aus der Galerie.',
+    appInstall: '1. App installieren',
+    appConnect: '2. Mit diesem Rahmen verbinden',
+    appHint: 'Ist nichts passiert? Dann ist die App noch nicht installiert.',
   },
 };
 const language = navigator.language.startsWith('de') ? 'de' : 'en';
@@ -131,6 +152,23 @@ $('files').onchange = () => {
 $('retry').onclick = () => send(toRetry);
 $('review').onclick = () => finish('/review', t.byeReview);
 $('done').onclick = () => finish('/done', t.bye);
+
+// The app exists only for Android
+$('app').hidden = !/Android/.test(navigator.userAgent);
+$('app-title').textContent = t.appTitle;
+$('app-intro').textContent = t.appIntro;
+$('app-install').textContent = t.appInstall;
+$('app-connect').textContent = t.appConnect;
+$('app-connect').onclick = async () => {
+  let link;
+  try {
+    const answer = await fetch(base + '/connect', { method: 'POST' });
+    link = (await answer.json()).link;
+  } catch (_) {}
+  $('app-hint').textContent = link ? t.appHint : t.offline;
+  $('app-hint').hidden = false;
+  if (link) location.href = link;
+};
 
 async function finish(path, bye) {
   try {

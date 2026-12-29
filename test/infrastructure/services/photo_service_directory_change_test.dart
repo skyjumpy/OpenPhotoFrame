@@ -116,6 +116,21 @@ class MockConfigProvider extends ChangeNotifier implements ConfigProvider {
   void setPhotoPosition(String path, double value, {bool isPortraitAlone = false}) {}
 
   @override
+  String? getPhotoComment(String path) => null;
+
+  @override
+  void setPhotoComment(String path, String? value) {}
+
+  @override
+  void copyPhotoChoices(String from, String to) {}
+
+  @override
+  String? get phoneAppKey => null;
+
+  @override
+  set phoneAppKey(String? value) {}
+
+  @override
   set photoOrder(PhotoOrder value) {}
 
   @override

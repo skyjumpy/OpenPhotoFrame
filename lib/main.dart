@@ -18,6 +18,7 @@ import 'infrastructure/services/exif_metadata_provider.dart';
 import 'infrastructure/services/webdav_source_config.dart';
 import 'infrastructure/services/webdav_sync_service.dart';
 import 'infrastructure/services/noop_sync_service.dart';
+import 'infrastructure/services/phone_app_receiver.dart';
 import 'infrastructure/services/photo_service.dart';
 import 'infrastructure/services/local_storage_provider.dart';
 import 'infrastructure/services/native_display_controller.dart';
@@ -137,6 +138,16 @@ class OpenPhotoFrameApp extends StatelessWidget {
               storageProvider: storage,
             );
           },
+        ),
+
+        // Receives photos from the phone app at any time
+        ChangeNotifierProvider<PhoneAppReceiver>(
+          lazy: false,
+          create: (context) => PhoneAppReceiver(
+            config: context.read<ConfigProvider>(),
+            storage: context.read<StorageProvider>(),
+            repository: context.read<PhotoRepository>(),
+          )..start(),
         ),
 
         // Self-updater for the releases of this fork on GitHub

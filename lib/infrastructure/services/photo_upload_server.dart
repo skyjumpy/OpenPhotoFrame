@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 
 import '../../domain/models/media_type.dart';
+import 'home_network.dart';
 
 /// What happened to a file that a phone wants to send. The names are part of
 /// the protocol between the upload page and [PhotoUploadServer].
@@ -24,25 +26,61 @@ enum UploadResult {
   final int status;
 }
 
+/// What the phone app (see the folder `phone`) can do in addition to sending
+/// files. Such details are strings, as they are sent as a part of the address.
+abstract interface class PhoneAppApi {
+  /// What the app needs to know to show how a photo will look on the frame.
+  Map<String, Object?> describeFrame();
+
+  /// The photos that arrived last, the latest first.
+  Future<List<Map<String, Object?>>> recentPhotos();
+
+  /// A small JPEG of one of [recentPhotos], or null if it is gone.
+  Future<Uint8List?> loadPreview(String id);
+
+  /// Changes how one of [recentPhotos] is shown. Returns false if it is gone.
+  bool changePhoto(String id, Map<String, String> details);
+
+  /// Called for each file that has arrived, or that was here already.
+  void onStored(String path, Map<String, String> details);
+
+  /// Whether a file that just arrived should take the place of the same picture
+  /// that is here already.
+  Future<bool> isImprovement(File arrived, File existing);
+
+  /// Called right before the file at [oldPath] is deleted for that reason.
+  void onReplace(String oldPath, String newPath);
+}
+
 /// A small web page on the home network, with which a phone can send photos to
 /// the frame without an app or an account.
 ///
-/// It can only add files. There is no way to list, read, replace or delete
-/// any. Its address contains a random key, and it only runs while the frame
-/// shows that address.
+/// It can only add files. There is no way to list, read or delete any. Its
+/// address contains a random key, and it only runs while the frame shows that
+/// address.
+///
+/// With [app] and without a [page] it serves the phone app instead. Then it may
+/// run all the time, with a key that stays the same. The app can also see and
+/// adjust the few photos that arrived last, but not delete any.
 ///
 /// Based on the upload page by David Isaac, GPL-3.0:
 /// https://github.com/davytr/OpenPhotoFrame
 class PhotoUploadServer extends ChangeNotifier {
   PhotoUploadServer({
     required this.folder,
-    required this.page,
+    this.page,
+    String? key,
+    int port = 0,
+    this.isPortFixed = false,
     required this.freeSpace,
     this.onFinished,
+    this.onConnect,
+    this.app,
     this.maxPhotoBytes = 50 * _megabyte,
     this.maxVideoBytes = 500 * _megabyte,
     this.stallTimeout = const Duration(seconds: 60),
-  });
+  })  : _key = key ?? createKey(10),
+        _port = port;
 
   static const _megabyte = 1024 * 1024;
 
@@ -59,8 +97,8 @@ class PhotoUploadServer extends ChangeNotifier {
   /// Where received files go.
   final Directory folder;
 
-  /// The HTML document to serve.
-  final String page;
+  /// The HTML document to serve, or null to serve only the phone app.
+  final String? page;
 
   /// Free bytes on the storage of [folder], or null if unknown.
   final Future<int?> Function() freeSpace;
@@ -69,6 +107,16 @@ class PhotoUploadServer extends ChangeNotifier {
   /// With `review` they want to look through the new photos on the frame.
   final void Function({required bool review})? onFinished;
 
+  /// Called when someone wants to use the phone app with this frame. Returns the
+  /// link that tells the app how to reach it.
+  final Future<Uri?> Function()? onConnect;
+
+  /// What the phone app can do, or null if this is only for the upload page.
+  final PhoneAppApi? app;
+
+  /// Whether [start] fails if the port is taken, instead of using another one.
+  final bool isPortFixed;
+
   final int maxPhotoBytes;
   final int maxVideoBytes;
 
@@ -76,13 +124,17 @@ class PhotoUploadServer extends ChangeNotifier {
   final Duration stallTimeout;
 
   final _log = Logger('PhotoUploadServer');
-  final String _key = _createKey();
+  final String _key;
   HttpServer? _server;
-  int _port = 0;
+  int _port;
   int _partCount = 0;
   bool _isDisposed = false;
 
-  Future<Map<int, List<String>>>? _knownFiles; // Paths by file size
+  // Paths by file size. Other programs also add and remove files, so what was
+  // found is not used for long.
+  Future<Map<int, List<String>>>? _knownFiles;
+  final _knownFilesAge = Stopwatch();
+  static const _maxKnownFilesAge = Duration(minutes: 5);
   Future<void> _lastStored = Future.value();
 
   /// Files added since the server was created.
@@ -112,10 +164,10 @@ class PhotoUploadServer extends ChangeNotifier {
     );
   }
 
-  static String _createKey() {
+  static String createKey(int length) {
     final random = Random.secure();
     return [
-      for (var i = 0; i < 10; i++)
+      for (var i = 0; i < length; i++)
         _keyCharacters[random.nextInt(_keyCharacters.length)],
     ].join();
   }
@@ -128,6 +180,7 @@ class PhotoUploadServer extends ChangeNotifier {
       // Pages that are already open on a phone keep working after a restart
       server = await HttpServer.bind(address, _port);
     } on SocketException {
+      if (isPortFixed) rethrow;
       server = await HttpServer.bind(address, 0);
     }
     if (_isDisposed) {
@@ -167,13 +220,22 @@ class PhotoUploadServer extends ChangeNotifier {
 
   Future<void> _handle(HttpRequest request) async {
     try {
+      final sender = request.connectionInfo?.remoteAddress;
+      if (sender == null || !(sender.isLoopback || isPrivateAddress(sender))) {
+        return await _respond(request, HttpStatus.forbidden);
+      }
       final path = request.uri.pathSegments;
+      final app = this.app;
+      if (app != null && request.method == 'GET' && request.uri.path == '/hello') {
+        return await _sayHello(request);
+      }
       if (path.isEmpty || path.first != _key) {
         return await _respond(request, HttpStatus.notFound);
       }
+      if (app != null && await _handleApp(app, request, path)) return;
       final route = '${request.method} ${path.skip(1).join('/')}';
       switch (route) {
-        case 'GET ':
+        case 'GET ' when page != null:
           _changed(); // Someone is using the page
           await _sendPage(request);
         case 'POST check':
@@ -181,6 +243,8 @@ class PhotoUploadServer extends ChangeNotifier {
           await _sendResult(request, await _check(_nameOf(request), size ?? -1));
         case 'POST files':
           await _sendResult(request, await _receive(request));
+        case 'POST connect' when onConnect != null:
+          await _sendJson(request, {'link': (await onConnect!())?.toString()});
         case 'POST done' || 'POST review':
           await _respond(request, HttpStatus.noContent);
           if (!isReceiving) onFinished?.call(review: path.last == 'review');
@@ -201,6 +265,50 @@ class PhotoUploadServer extends ChangeNotifier {
     return request.response.close();
   }
 
+  /// Returns false if this is not a request that only the phone app makes.
+  Future<bool> _handleApp(
+    PhoneAppApi app,
+    HttpRequest request,
+    List<String> path,
+  ) async {
+    switch ([request.method, ...path.skip(1)]) {
+      case ['GET', 'info']:
+        await _sendJson(request, app.describeFrame());
+      case ['GET', 'recent']:
+        await _sendJson(request, {'photos': await app.recentPhotos()});
+      case ['GET', 'recent', final id]:
+        final preview = await app.loadPreview(id);
+        if (preview == null) {
+          await _respond(request, HttpStatus.notFound);
+        } else {
+          request.response.headers.contentType = ContentType('image', 'jpeg');
+          request.response.add(preview);
+          await request.response.close();
+        }
+      case ['POST', 'recent', final id]:
+        final isThere = app.changePhoto(id, request.uri.queryParameters);
+        await _respond(
+          request,
+          isThere ? HttpStatus.noContent : HttpStatus.notFound,
+        );
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  /// Proves to the phone app that this is the frame it knows, without giving
+  /// the key away. So the app can look for a frame that has a new address.
+  Future<void> _sayHello(HttpRequest request) async {
+    final question = request.uri.queryParameters['question'] ?? '';
+    if (question.length < 16 || question.length > 64) {
+      return _respond(request, HttpStatus.badRequest);
+    }
+    final answer = Hmac(sha256, utf8.encode(_key)).convert(utf8.encode(question));
+    request.response.write('$answer');
+    await request.response.close();
+  }
+
   Future<void> _sendPage(HttpRequest request) {
     final response = request.response;
     response.headers
@@ -212,15 +320,22 @@ class PhotoUploadServer extends ChangeNotifier {
         "default-src 'none'; style-src 'unsafe-inline'; "
             "script-src 'unsafe-inline'; connect-src 'self'",
       );
-    response.write(page);
+    response.write(page!);
     return response.close();
   }
 
-  Future<void> _sendResult(HttpRequest request, UploadResult result) {
+  Future<void> _sendResult(HttpRequest request, UploadResult result) =>
+      _sendJson(request, {'result': result.name}, status: result.status);
+
+  Future<void> _sendJson(
+    HttpRequest request,
+    Map<String, Object?> content, {
+    int status = HttpStatus.ok,
+  }) {
     final response = request.response;
-    response.statusCode = result.status;
+    response.statusCode = status;
     response.headers.contentType = ContentType.json;
-    response.write(jsonEncode({'result': result.name}));
+    response.write(jsonEncode(content));
     return response.close();
   }
 
@@ -259,7 +374,8 @@ class PhotoUploadServer extends ChangeNotifier {
       );
       if (modified != null) await _setDate(part, modified);
 
-      final result = await _store(part, name, size);
+      final result =
+          await _store(part, name, size, request.uri.queryParameters);
       if (result == UploadResult.duplicate) _duplicateCount++;
       return result;
     } on FileSystemException catch (e) {
@@ -330,18 +446,42 @@ class PhotoUploadServer extends ChangeNotifier {
 
   /// Gives a received file its final name, unless the frame already has it.
   /// Runs for one file at a time, or else two phones could add the same one.
-  Future<UploadResult> _store(File part, String name, int size) {
+  Future<UploadResult> _store(
+    File part,
+    String name,
+    int size,
+    Map<String, String> details,
+  ) {
     final result = _lastStored.then((_) async {
-      final known = await (_knownFiles ??= _listFiles());
+      if (_knownFiles == null || _knownFilesAge.elapsed > _maxKnownFilesAge) {
+        _knownFiles = _listFiles();
+        _knownFilesAge
+          ..reset()
+          ..start();
+      }
+      final known = await _knownFiles!;
       final sameSize = known.putIfAbsent(size, () => []);
+      String? toReplace;
       for (final path in sameSize) {
-        if (await isSamePicture(File(path), part)) return UploadResult.duplicate;
+        if (!await isSamePicture(File(path), part)) continue;
+        if (await app?.isImprovement(part, File(path)) ?? false) {
+          toReplace = path;
+          break;
+        }
+        app?.onStored(path, details);
+        return UploadResult.duplicate;
       }
       // Not interrupted in between, so the name can't be taken by then
       final path = _freePath(name);
       part.renameSync(path);
       sameSize.add(path);
       _savedPaths.add(path);
+      if (toReplace != null) {
+        app?.onReplace(toReplace, path);
+        sameSize.remove(toReplace);
+        await _deleteIfThere(File(toReplace));
+      }
+      app?.onStored(path, details);
       return UploadResult.saved;
     });
     _lastStored = result.then((_) {}, onError: (_) {});
@@ -399,7 +539,7 @@ class PhotoUploadServer extends ChangeNotifier {
     try {
       if (await file.exists()) await file.delete();
     } on FileSystemException catch (e) {
-      _log.warning('Could not delete an unfinished upload', e);
+      _log.warning('Could not delete ${file.path}', e);
     }
   }
 

@@ -105,6 +105,36 @@ void main() {
     expect(service.getPhotoFit(second.path), isNull);
   });
 
+  test('gives a photo the choices of another one', () async {
+    final service = createService();
+    await service.load();
+    final photos = await Directory.systemTemp.createTemp('choices_test');
+    addTearDown(() => photos.delete(recursive: true));
+    final [from, to] = [
+      for (final name in ['a', 'b'])
+        (File('${photos.path}/$name.jpg')..createSync()).path,
+    ];
+    service
+      ..setPhotoComment(from, 'Am See')
+      ..setPhotoFit(from, PhotoFit.fill)
+      ..setPhotoPosition(from, 0.5, isPortraitAlone: true)
+      ..phoneAppKey = 'key';
+    service.copyPhotoChoices(from, to);
+    // All at once, as different parts of the app save independently
+    await Future.wait([for (var i = 0; i < 5; i++) service.save()]);
+
+    final loaded = createService();
+    await loaded.load();
+    expect(loaded.lastLoadResult.state, ConfigLoadState.clean);
+    expect(loaded.getPhotoComment(to), 'Am See');
+    expect(loaded.getPhotoFit(to), PhotoFit.fill);
+    expect(loaded.getPhotoPosition(to), 0);
+    expect(loaded.getPhotoPosition(to, isPortraitAlone: true), 0.5);
+    expect(loaded.phoneAppKey, 'key');
+    loaded.phoneAppKey = null;
+    expect(loaded.phoneAppKey, isNull);
+  });
+
   test('load falls back to backup when config is unreadable', () async {
     await configDirectory().create(recursive: true);
     await configFile().writeAsString('');
