@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_photo_frame/infrastructure/services/native_updater_service.dart';
 import 'package:open_photo_frame/infrastructure/services/update_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
