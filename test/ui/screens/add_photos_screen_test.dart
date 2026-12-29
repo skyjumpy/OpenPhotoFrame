@@ -152,6 +152,17 @@ void main() {
     expect(result, {'${folder.path}/a.png'});
   });
 
+  testWidgets('the phone can start the review of its photos', (tester) async {
+    await open(tester);
+    final address = shownAddress(tester)!;
+    await post(tester, address, '/files?name=a.png', testPng);
+    await post(tester, address, '/review', const []);
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(find.byType(AddPhotosScreen), findsNothing);
+    expect(result, {'${folder.path}/a.png'});
+  });
+
   testWidgets('closes by itself, and the page with it', (tester) async {
     await open(tester);
     final address = shownAddress(tester)!;

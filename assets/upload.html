@@ -56,6 +56,7 @@
   <button class="button main" id="retry" hidden></button>
   <input type="file" id="files" accept="image/*,video/*" multiple>
   <label class="button main" for="files" id="choose"></label>
+  <button class="button" id="review" hidden></button>
   <button class="button" id="done" hidden></button>
 </div>
 
@@ -68,6 +69,7 @@ const texts = {
     choose: 'Choose photos',
     chooseMore: 'Send more photos',
     retry: 'Try again',
+    review: 'Look through them on the frame',
     done: 'Done, show the photos',
     sending: (i, n) => `Sending ${i} of ${n}`,
     keepOpen: 'Please keep this page open.',
@@ -80,6 +82,7 @@ const texts = {
     failed: 'This file did not arrive.',
     offline: 'The frame does not answer. Is the phone on the same Wi-Fi? If the code is no longer shown on the frame, open it again and scan the new one.',
     bye: 'Thank you! The frame now shows the photos.',
+    byeReview: 'The frame now shows the photo that arrived last. Swipe there to see the others.',
   },
   de: {
     title: 'Fotos an den Bilderrahmen senden',
@@ -87,6 +90,7 @@ const texts = {
     choose: 'Fotos auswählen',
     chooseMore: 'Weitere Fotos senden',
     retry: 'Noch einmal versuchen',
+    review: 'Am Rahmen durchsehen',
     done: 'Fertig, Fotos zeigen',
     sending: (i, n) => `${i} von ${n} wird gesendet`,
     keepOpen: 'Bitte lass diese Seite offen.',
@@ -99,6 +103,7 @@ const texts = {
     failed: 'Diese Datei ist nicht angekommen.',
     offline: 'Der Rahmen antwortet nicht. Ist das Handy im selben WLAN? Falls der Code am Rahmen nicht mehr zu sehen ist, öffne ihn dort noch einmal und scanne den neuen.',
     bye: 'Danke! Der Rahmen zeigt jetzt die Fotos.',
+    byeReview: 'Der Rahmen zeigt jetzt das zuletzt angekommene Foto. Wische dort seitlich zu den anderen.',
   },
 };
 const language = navigator.language.startsWith('de') ? 'de' : 'en';
@@ -112,25 +117,30 @@ $('title').textContent = t.title;
 $('intro').textContent = t.intro;
 $('choose').textContent = t.choose;
 $('retry').textContent = t.retry;
+$('review').textContent = t.review;
 $('done').textContent = t.done;
 
 let toRetry = [];
 let isSending = false;
+let hasSaved = false;
 
 $('files').onchange = () => {
   const files = [...$('files').files];
   if (files.length) send(files);
 };
 $('retry').onclick = () => send(toRetry);
-$('done').onclick = async () => {
+$('review').onclick = () => finish('/review', t.byeReview);
+$('done').onclick = () => finish('/done', t.bye);
+
+async function finish(path, bye) {
   try {
-    await fetch(base + '/done', { method: 'POST' });
-    $('intro').textContent = t.bye;
+    await fetch(base + path, { method: 'POST' });
+    $('intro').textContent = bye;
     $('status').hidden = $('actions').hidden = true;
   } catch (_) {
     showSummary(t.offline);
   }
-};
+}
 window.addEventListener('beforeunload', event => {
   if (isSending) event.preventDefault();
 });
@@ -189,6 +199,8 @@ async function send(files) {
   $('retry').hidden = !toRetry.length;
   $('choose').textContent = t.chooseMore;
   $('choose').classList.toggle('main', !toRetry.length);
+  hasSaved ||= counts.saved > 0;
+  $('review').hidden = isOffline || !hasSaved;
   $('done').hidden = isOffline;
   $('actions').hidden = false;
 }

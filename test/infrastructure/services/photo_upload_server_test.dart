@@ -21,17 +21,22 @@ void main() {
   late HttpClient client;
   int? freeSpace;
   var finished = 0;
+  var reviews = 0;
 
   setUp(() async {
     folder = await Directory.systemTemp.createTemp('upload_test');
     client = HttpClient();
     freeSpace = null;
     finished = 0;
+    reviews = 0;
     server = PhotoUploadServer(
       folder: folder,
       page: '<html>page</html>',
       freeSpace: () async => freeSpace,
-      onFinished: () => finished++,
+      onFinished: ({required review}) {
+        finished++;
+        reviews += review ? 1 : 0;
+      },
       maxPhotoBytes: 1000000,
       maxVideoBytes: 2000000,
       stallTimeout: const Duration(milliseconds: 300),
@@ -283,7 +288,9 @@ void main() {
 
   test('tells when the phone is done', () async {
     expect((await request('POST', url('/done'))).$1, 204);
-    expect(finished, 1);
+    expect((finished, reviews), (1, 0));
+    expect((await request('POST', url('/review'))).$1, 204);
+    expect((finished, reviews), (2, 1));
   });
 
   test('cleans file names', () {

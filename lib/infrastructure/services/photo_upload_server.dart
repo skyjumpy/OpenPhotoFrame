@@ -66,7 +66,8 @@ class PhotoUploadServer extends ChangeNotifier {
   final Future<int?> Function() freeSpace;
 
   /// Called when someone taps "done" on the phone and nothing is being sent.
-  final VoidCallback? onFinished;
+  /// With `review` they want to look through the new photos on the frame.
+  final void Function({required bool review})? onFinished;
 
   final int maxPhotoBytes;
   final int maxVideoBytes;
@@ -180,9 +181,9 @@ class PhotoUploadServer extends ChangeNotifier {
           await _sendResult(request, await _check(_nameOf(request), size ?? -1));
         case 'POST files':
           await _sendResult(request, await _receive(request));
-        case 'POST done':
+        case 'POST done' || 'POST review':
           await _respond(request, HttpStatus.noContent);
-          if (!isReceiving) onFinished?.call();
+          if (!isReceiving) onFinished?.call(review: path.last == 'review');
         default:
           await _respond(request, HttpStatus.notFound);
       }

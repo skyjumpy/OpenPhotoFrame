@@ -91,7 +91,10 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
       folder: folder,
       page: page,
       freeSpace: () => NativeStorageService.getFreeSpace(folder.path),
-      onFinished: _close,
+      onFinished: ({required review}) {
+        final paths = _server?.savedPaths ?? const {};
+        _close(review: review && paths.isNotEmpty ? paths : null);
+      },
     )..addListener(_onServerChanged);
     _addressTimer = Timer.periodic(_addressCheckInterval, (_) => _connect());
     await _connect();
