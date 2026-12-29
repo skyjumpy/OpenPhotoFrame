@@ -56,13 +56,19 @@ class FakeConfigProvider extends ChangeNotifier implements ConfigProvider {
   set pairPortraitPhotos(bool value) {}
 
   @override
-  PhotoFit? getPhotoFit(String path) => null;
+  PhotoFit? getPhotoFit(String path, {bool isPortraitAlone = false}) => null;
 
   @override
-  void setPhotoFit(String path, PhotoFit? value) {}
+  void setPhotoFit(String path, PhotoFit? value, {bool isPortraitAlone = false}) {}
 
   @override
   PhotoOrder get photoOrder => PhotoOrder.shuffle;
+
+  @override
+  double getPhotoPosition(String path, {bool isPortraitAlone = false}) => 0;
+
+  @override
+  void setPhotoPosition(String path, double value, {bool isPortraitAlone = false}) {}
 
   @override
   set photoOrder(PhotoOrder value) {}

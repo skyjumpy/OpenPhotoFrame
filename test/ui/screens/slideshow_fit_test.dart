@@ -116,16 +116,29 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a portrait photo is shown whole, without a choice',
-      (tester) async {
-    final config = MemoryConfig()..fillLandscapePhotos = true;
-    await show(tester, config, 300, 400);
-    expect(shownFit(tester), PhotoFit.whole);
+  for (final (name, width) in [('square', 400), ('portrait', 300)]) {
+    testWidgets('a $name photo fills the screen only if chosen', (tester) async {
+      final config = MemoryConfig()..fillLandscapePhotos = true;
+      final photo = await show(tester, config, width, 400);
+      expect(shownFit(tester), PhotoFit.whole);
 
-    await tester.longPress(find.byType(SlideshowScreen));
-    await settle(tester);
-    expect(find.text('Fill the screen'), findsNothing);
+      await choose(tester, 'Fill the screen');
+      expect(shownFit(tester), PhotoFit.fill);
 
-    await tester.pumpWidget(const SizedBox());
-  });
+      await tester.dragFrom(const Offset(960, 100), const Offset(0, 900));
+      await settle(tester);
+      final position =
+          tester.widget<PhotoSlide>(find.byType(PhotoSlide)).position;
+      expect(position, isNegative);
+      // In a pair a portrait photo keeps its own fit and position
+      final path = photo.file.path;
+      final isPortrait = width < 400;
+      expect(config.getPhotoFit(path), isPortrait ? isNull : PhotoFit.fill);
+      expect(config.getPhotoPosition(path), isPortrait ? 0 : isNegative);
+
+      await choose(tester, 'Show the whole photo');
+      expect(shownFit(tester), PhotoFit.whole);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

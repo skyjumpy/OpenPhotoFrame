@@ -21,6 +21,7 @@ import '../../domain/models/photo_fit.dart';
 import '../../domain/models/photo_pair.dart';
 import '../../domain/models/slide_duration.dart';
 import '../widgets/photo_actions_menu.dart';
+import '../widgets/photo_review_bar.dart';
 import '../widgets/photo_slide.dart';
 import '../widgets/slide_video.dart';
 import '../widgets/still_image.dart';
@@ -52,6 +53,10 @@ List<DeviceOrientation> _getDeviceOrientations(String orientation) {
   }
 }
 
+/// Ends the review of new photos when nobody touches the screen anymore, so that
+/// an unattended frame always returns to the slideshow.
+const reviewIdleTimeout = Duration(minutes: 3);
+
 class SlideshowScreen extends StatefulWidget {
   const SlideshowScreen({
     super.key,
@@ -78,6 +83,13 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   // True while the menu for the current photo is open (no auto-advance)
   bool _isMenuOpen = false;
+
+  // The photo a finger is moving up or down right now (no auto-advance). The
+  // position is stored once the finger is lifted.
+  bool _isMoving = false;
+  ({String path, double position, bool isPortraitAlone})? _movedPhoto;
+
+  Timer? _reviewTimer;
 
   // Custom Stack for Transitions
   final List<_SlideItem> _slides = [];
@@ -458,6 +470,20 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   PhotoEntry? _partnerOf(_SlideItem slide) =>
       canPairOnScreen(_screenSize!) ? slide.partner : null;
 
+  /// True if the photos of [slide] have only half of the screen each. That is
+  /// also the case for a single one that is shown as it would be in a pair.
+  bool _isPairedSlide(_SlideItem slide) =>
+      canPairOnScreen(_screenSize!) && (slide.partner != null || slide.isHalf);
+
+  /// True if [photo], which has no partner, is shown as it would be in a pair.
+  /// In the review that allows to move it up and down for later pairs.
+  bool _isShownAsHalf(PhotoEntry photo) =>
+      context.read<PhotoService>().isReviewing &&
+      context.read<ConfigProvider>().pairPortraitPhotos &&
+      canPairOnScreen(_screenSize!) &&
+      !photo.isVideo &&
+      isPortraitPhoto(photo.aspectRatio);
+
   /// The size the photos of a slide are decoded for
   Size _photoAreaSize({required bool isPaired}) =>
       isPaired ? photoPairCellSize(_screenSize!) : _screenSize!;
@@ -469,7 +495,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     final photos = _photosOnScreen;
     final next = photos.length > 1 && photos.any(service.containsPhoto)
         ? photos.firstWhere(service.containsPhoto)
-        : service.nextPhoto();
+        : service.replaceMissing();
     if (next != null) {
       _transitionTo(next);
       if (!_isPaused) _startTimer();
@@ -489,8 +515,15 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   void _startTimer() {
     _timer?.cancel();
-    // Restarted by _onZoomEnd or _openPhotoMenu
-    if (_isZoomed || _isMenuOpen) return;
+    // Restarted by _onZoomEnd, _openPhotoMenu or _onMoveEnd
+    if (_isZoomed || _isMenuOpen || _isMoving) return;
+    if (context.read<PhotoService>().isReviewing) {
+      // The user decides when the next photo comes
+      _timer = null;
+      _updateVideo();
+      _prepareNextSlide();
+      return;
+    }
     // One-shot timer that is re-armed once the next photo is on screen. With a
     // periodic timer and a short duration, a photo that takes longer to decode
     // than the slide duration would be superseded before it is ever shown.
@@ -546,6 +579,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     _updateVideo();
   }
 
+  /// True if the slideshow is running, or the user looks through the new photos.
+  bool get _isActive =>
+      _timer != null ||
+      (context.read<PhotoService>().isReviewing && !_isZoomed && !_isMenuOpen);
+
   /// Starts, pauses or closes the video of the current slide, depending on
   /// whether the slideshow is running and visible.
   void _updateVideo() {
@@ -555,7 +593,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     if (_isPaused || _isDisplayOff) {
       // Don't occupy the video decoder all night. Starts over afterwards.
       if (slide.video != null) setState(() => _releaseVideo(slide));
-    } else if (_timer == null) {
+    } else if (!_isActive) {
       slide.video?.pause();
     } else if (slide.video == null) {
       final video = slide.video = SlideVideo(
@@ -590,7 +628,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     final current = _slides.lastOrNull;
     // Loading during a transition would make it stutter
     if (current == null || !current.isSettled) return;
-    if (_timer == null || _isPaused || _isDisplayOff) return;
+    if (!_isActive || _isPaused || _isDisplayOff) return;
 
     final service = context.read<PhotoService>();
     final photo = service.peekNextPhoto();
@@ -699,6 +737,89 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     if (!_isPaused) _startTimer();
   }
 
+  void _onMoveStart() {
+    _isMoving = true;
+    _stopTimer();
+    _transitionId++; // Drop a photo change that is still loading
+  }
+
+  void _onMove(PhotoEntry photo, double position) => setState(
+    () => _movedPhoto = (
+      path: photo.file.path,
+      position: position,
+      isPortraitAlone: _isPortraitAlone(_slides.last, photo),
+    ),
+  );
+
+  /// Stores where the photo was moved to
+  void _onMoveEnd() {
+    _isMoving = false;
+    final moved = _movedPhoto;
+    _movedPhoto = null;
+    if (moved != null) {
+      final config = context.read<ConfigProvider>();
+      config.setPhotoPosition(
+        moved.path,
+        moved.position,
+        isPortraitAlone: moved.isPortraitAlone,
+      );
+      config.save();
+    }
+    if (!_isPaused) _startTimer();
+  }
+
+  bool _isPortraitAlone(_SlideItem slide, PhotoEntry photo) =>
+      !_isPairedSlide(slide) && isPortraitPhoto(slide.aspectRatioOf(photo));
+
+  double _positionOf(
+    _SlideItem slide,
+    PhotoEntry photo,
+    ConfigProvider config,
+  ) {
+    final moved = _movedPhoto;
+    return moved != null && moved.path == photo.file.path
+        ? moved.position
+        : config.getPhotoPosition(
+            photo.file.path,
+            isPortraitAlone: _isPortraitAlone(slide, photo),
+          );
+  }
+
+  /// Stops the slideshow and shows the photo that arrived last. From there the
+  /// user can go through the earlier ones. With [only], just the photos at these
+  /// paths are shown.
+  Future<void> _startReview({Set<String>? only}) async {
+    if (!mounted) return;
+    final service = context.read<PhotoService>();
+    await service.startReview(only: only);
+    if (!mounted) return;
+    _stopTimer();
+    _releasePrepared();
+    _restartReviewTimer();
+    final photo = service.nextPhoto();
+    if (photo != null) unawaited(_transitionTo(photo));
+    setState(() {});
+  }
+
+  void _restartReviewTimer() {
+    _reviewTimer?.cancel();
+    if (!context.read<PhotoService>().isReviewing) return;
+    _reviewTimer = Timer(
+      reviewIdleTimeout,
+      // The menu closes by itself. Photos may just be arriving from a phone.
+      () => _isMenuOpen ? _restartReviewTimer() : _endReview(),
+    );
+  }
+
+  void _endReview() {
+    _reviewTimer?.cancel();
+    context.read<PhotoService>().endReview();
+    setState(() {});
+    if (_isPaused) return;
+    _startTimer();
+    _showNewPhotosIfWaiting();
+  }
+
   /// Opens the menu with everything that can be done with [photo], which is
   /// one of the photos on screen.
   Future<void> _openPhotoMenu(PhotoEntry photo) async {
@@ -730,7 +851,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   List<PhotoAction> _photoActions(PhotoEntry photo) {
     final l10n = AppLocalizations.of(context)!;
     final slide = _slides.last;
-    final isPaired = _partnerOf(slide) != null;
+    final isPaired = _isPairedSlide(slide);
     final aspectRatio = slide.aspectRatioOf(photo);
     final isFilled =
         _fitOf(slide, photo, context.read<ConfigProvider>()) == PhotoFit.fill;
@@ -748,6 +869,12 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           icon: isFilled ? Icons.fullscreen_exit : Icons.fullscreen,
           label: isFilled ? l10n.showWholePhoto : l10n.fillScreen,
           onSelected: () => _togglePhotoFit(slide, photo),
+        ),
+      if (!context.read<PhotoService>().isReviewing)
+        PhotoAction(
+          icon: Icons.photo_library_outlined,
+          label: l10n.reviewNewPhotos,
+          onSelected: _startReview,
         ),
       if (context.read<PhotoService>().canReceivePhotos)
         PhotoAction(
@@ -770,7 +897,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     final confirmed = await confirmPhotoDeletion(
       context,
       photo,
-      screenSize: _photoAreaSize(isPaired: _photosOnScreen.length > 1),
+      screenSize: _photoAreaSize(isPaired: _isPairedSlide(_slides.last)),
     );
     if (!confirmed) return;
 
@@ -788,15 +915,19 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     );
   }
 
-  /// Shows the QR code for sending photos from a phone.
+  /// Shows the QR code for sending photos from a phone, and then the photos
+  /// that were sent, if the user wants to look through them.
   Future<void> _openAddPhotos() async {
     if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (context) => const AddPhotosScreen()),
+    final review = await Navigator.of(context).push(
+      MaterialPageRoute<Set<String>>(builder: (context) => const AddPhotosScreen()),
     );
+    if (review != null) await _startReview(only: review);
   }
 
   void _openSettings() {
+    // Too easy to hit by accident while moving photos
+    if (context.read<PhotoService>().isReviewing) return;
     _stopTimer(); // Stop auto-advance while in settings
     _releasePrepared(); // The settings may change what comes next
     
@@ -892,6 +1023,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       aspectRatio: pictures.aspectRatio,
       partner: pictures.partner,
       partnerAspectRatio: pictures.partnerAspectRatio,
+      isHalf: pictures.isHalf,
       controller: controller,
       slideDirection: slideDirection,
     );
@@ -1012,11 +1144,13 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     }
     double? aspectRatio;
     var hasFailed = false;
+    // The shape is known by now, because a partner was looked for
+    final isHalf = partner == null && _isShownAsHalf(photo);
     if (isNeeded()) {
       try {
         aspectRatio = await _loadPicture(
           photo,
-          isPaired: partner != null,
+          isPaired: partner != null || isHalf,
           isNeeded: isNeeded,
           keepIn: keepIn,
         );
@@ -1029,6 +1163,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       aspectRatio: aspectRatio,
       partner: partner,
       partnerAspectRatio: partnerAspectRatio,
+      isHalf: isHalf,
       hasFailed: hasFailed,
     );
   }
@@ -1087,9 +1222,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     required bool isPaired,
   }) {
     final automatic = _automaticFitFor(aspectRatio, config, isPaired: isPaired);
-    // Chosen while it was in a pair. Alone it would lose most of its height.
-    if (!isPaired && isPortraitPhoto(aspectRatio)) return automatic;
-    return config.getPhotoFit(photo.file.path) ?? automatic;
+    final chosen = config.getPhotoFit(
+      photo.file.path,
+      isPortraitAlone: !isPaired && isPortraitPhoto(aspectRatio),
+    );
+    return chosen ?? automatic;
   }
 
   PhotoFit _fitOf(_SlideItem slide, PhotoEntry photo, ConfigProvider config) =>
@@ -1097,8 +1234,16 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
         photo,
         slide.aspectRatioOf(photo),
         config,
-        isPaired: _partnerOf(slide) != null,
+        isPaired: _isPairedSlide(slide),
       );
+
+  bool _canMove(_SlideItem slide, PhotoEntry photo, ConfigProvider config) =>
+      hiddenPhotoHeight(
+        aspectRatio: slide.aspectRatioOf(photo),
+        area: _photoAreaSize(isPaired: _isPairedSlide(slide)),
+        fit: _fitOf(slide, photo, config),
+      ) >
+      0;
 
   /// Switches one photo between filling the screen and being shown whole
   Future<void> _togglePhotoFit(_SlideItem slide, PhotoEntry photo) async {
@@ -1107,7 +1252,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     final automatic = _automaticFitFor(
       slide.aspectRatioOf(photo),
       config,
-      isPaired: _partnerOf(slide) != null,
+      isPaired: _isPairedSlide(slide),
     );
     final fit = _fitOf(slide, photo, config) == PhotoFit.fill
         ? PhotoFit.whole
@@ -1117,6 +1262,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
       config.setPhotoFit(
         photo.file.path,
         fit == automatic ? null : fit,
+        isPortraitAlone: _isPortraitAlone(slide, photo),
       );
     });
     await config.save();
@@ -1164,6 +1310,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     KeepAliveService.stopService();
     
     _timer?.cancel();
+    _reviewTimer?.cancel();
     _photosSubscription?.cancel();
     _scheduleSubscription?.cancel();
     _scheduleTimer?.cancel();
@@ -1229,8 +1376,11 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     }
 
     final partner = _partnerOf(_slides.last);
+    final service = context.read<PhotoService>();
     return Scaffold(
-      body: Stack(
+      body: Listener(
+        onPointerDown: (_) => _restartReviewTimer(),
+        child: Stack(
         fit: StackFit.expand,
         children: [
           // 1. Content Layer (Custom Stack)
@@ -1304,12 +1454,19 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             key: const ValueKey('touch_layer'),
             child: PhotoZoomLayer(
               photo: _slides.last.photo,
-              screenSize: _photoAreaSize(isPaired: partner != null),
+              screenSize: _photoAreaSize(isPaired: _isPairedSlide(_slides.last)),
+              isHalf: partner == null && _isPairedSlide(_slides.last),
               fit: _fitOf(_slides.last, _slides.last.photo, config),
               partner: partner,
               partnerFit: partner == null
                   ? PhotoFit.whole
                   : _fitOf(_slides.last, partner, config),
+              position: _positionOf(_slides.last, _slides.last.photo, config),
+              partnerPosition:
+                  partner == null ? 0 : _positionOf(_slides.last, partner, config),
+              onMoveStart: _onMoveStart,
+              onMove: _onMove,
+              onMoveEnd: _onMoveEnd,
               onNext: () => _manualNavigation(true),
               onPrevious: () => _manualNavigation(false),
               onOpenSettings: _openSettings,
@@ -1319,7 +1476,18 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
             ),
           ),
           
-          // 5. Black overlay when display is "off" (for LCD displays)
+          // 5. What the user needs while looking through the new photos
+          if (service.isReviewing)
+            PhotoReviewBar(
+              arrival: service.arrivalOf(_slides.last.photo),
+              isLast: service.peekNextPhoto() == null,
+              canMove: _photosOnScreen.any(
+                (photo) => _canMove(_slides.last, photo, config),
+              ),
+              onDone: _endReview,
+            ),
+
+          // 6. Black overlay when display is "off" (for LCD displays)
           // Uses IgnorePointer so touch events pass through to the layer below
           if (_isDisplayOff)
             Positioned.fill(
@@ -1328,6 +1496,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
               ),
             ),
         ],
+        ),
       ),
     );
   }
@@ -1343,8 +1512,9 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
 
   Widget _buildSlide(_SlideItem slide, ConfigProvider config) {
     final partner = _partnerOf(slide);
-    final areaSize = _photoAreaSize(isPaired: partner != null);
-    return _sideBySide([
+    final isPaired = _isPairedSlide(slide);
+    final areaSize = _photoAreaSize(isPaired: isPaired);
+    final photos = _sideBySide([
       for (final photo in [slide.photo, if (partner != null) partner])
         PhotoSlide(
           key: ValueKey(photo.file.path),
@@ -1352,9 +1522,20 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           screenSize: areaSize,
           blurBorders: config.blurBorders,
           fit: _fitOf(slide, photo, config),
+          position: _positionOf(slide, photo, config),
           video: slide.video,
         ),
     ], gapColor: Colors.black);
+    if (!isPaired || partner != null) return photos;
+    return ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: SizedBox(
+          width: areaSize.width / MediaQuery.devicePixelRatioOf(context),
+          child: photos,
+        ),
+      ),
+    );
   }
 
   /// Gives each of two [children] its half of the screen, or all of it to one
@@ -1432,6 +1613,7 @@ typedef _SlidePictures = ({
   double? aspectRatio,
   PhotoEntry? partner,
   double? partnerAspectRatio,
+  bool isHalf,
   bool hasFailed,
 });
 
@@ -1442,6 +1624,9 @@ class _SlideItem {
   // The second portrait photo if this slide is a pair
   final PhotoEntry? partner;
   final double? partnerAspectRatio;
+
+  // A single portrait photo that is shown as it would be in a pair
+  final bool isHalf;
 
   final AnimationController controller;
   final SlideDirection? slideDirection; // null = fade, left/right = slide
@@ -1456,6 +1641,7 @@ class _SlideItem {
     required this.aspectRatio,
     this.partner,
     this.partnerAspectRatio,
+    this.isHalf = false,
     required this.controller,
     this.slideDirection,
   });

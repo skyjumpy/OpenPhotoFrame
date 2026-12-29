@@ -123,8 +123,12 @@ class SlideVideo {
     if (!_released) onStateChanged();
   }
 
-  Widget buildPicture({required BoxFit fit}) => FittedBox(
+  Widget buildPicture({
+    required BoxFit fit,
+    Alignment alignment = Alignment.center,
+  }) => FittedBox(
     fit: fit,
+    alignment: alignment,
     clipBehavior: Clip.hardEdge,
     child: SizedBox.fromSize(size: size, child: VideoPlayer(_controller)),
   );

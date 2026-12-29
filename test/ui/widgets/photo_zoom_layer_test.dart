@@ -32,12 +32,17 @@ void main() {
     return PhotoEntry(file: file, date: DateTime(2026), sizeBytes: 1);
   }
 
-  Widget buildLayer(PhotoEntry photo, {PhotoFit fit = PhotoFit.whole}) {
+  Widget buildLayer(
+    PhotoEntry photo, {
+    PhotoFit fit = PhotoFit.whole,
+    double position = 0,
+  }) {
     return MaterialApp(
       home: PhotoZoomLayer(
         photo: photo,
         screenSize: _screen,
         fit: fit,
+        position: position,
         onNext: () => events.add('next'),
         onPrevious: () => events.add('previous'),
         onOpenSettings: () => events.add('settings'),
@@ -312,5 +317,32 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(imageCache.currentSizeBytes, before);
+  });
+
+  testWidgets('zooming starts and ends where the photo was moved to',
+      (tester) async {
+    await pumpLayer(tester);
+    // 1200 high when it fills the screen, so 600 are hidden
+    final photo = PhotoEntry(
+      file: photoB.file,
+      date: DateTime(2026),
+      sizeBytes: 1,
+    )..aspectRatio = 2 / 3;
+    await tester.pumpWidget(
+      buildLayer(photo, fit: PhotoFit.fill, position: -1),
+    );
+    await tester.tapAt(_center);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(_center);
+    await tester.pump();
+    final transform = zoom(tester)!;
+    expect(transform.getMaxScaleOnAxis(), closeTo(1, 0.01));
+    expect(transform.getTranslation().y, closeTo(300, 1)); // Its top is visible
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tapAt(_center);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(zoom(tester), isNull);
   });
 }

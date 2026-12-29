@@ -267,6 +267,9 @@ class HybridPhotoRepository implements PhotoRepository {
   }
 
   @override
+  Future<void> refresh() => _scanFileSystem(onlyNotifyIfChanged: true);
+
+  @override
   Future<bool> deletePhoto(PhotoEntry photo) async {
     final path = photo.file.path;
     try {

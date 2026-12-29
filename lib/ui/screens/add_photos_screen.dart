@@ -21,6 +21,9 @@ const addPhotosIdleTimeout = Duration(minutes: 5);
 
 /// Shows a QR code with which phones on the same Wi-Fi can send photos. The
 /// upload page is only available while this screen is open.
+///
+/// Returns the paths of the photos that have arrived if the user wants to look
+/// through them.
 class AddPhotosScreen extends StatefulWidget {
   const AddPhotosScreen({super.key, this.findAddress = findHomeAddress});
 
@@ -88,7 +91,10 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
       folder: folder,
       page: page,
       freeSpace: () => NativeStorageService.getFreeSpace(folder.path),
-      onFinished: _close,
+      onFinished: ({required review}) {
+        final paths = _server?.savedPaths ?? const {};
+        _close(review: review && paths.isNotEmpty ? paths : null);
+      },
     )..addListener(_onServerChanged);
     _addressTimer = Timer.periodic(_addressCheckInterval, (_) => _connect());
     await _connect();
@@ -149,9 +155,9 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
     _idleTimer = Timer(addPhotosIdleTimeout, _close);
   }
 
-  void _close() {
+  void _close({Set<String>? review}) {
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(review);
     }
   }
 
@@ -259,7 +265,20 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
             child: _buildProgress(s),
           ),
           SizedBox(height: 16 * s),
-          SettingsButton(label: l10n.backToSlideshow, onPressed: _close),
+          Wrap(
+            spacing: 24 * s,
+            runSpacing: 16 * s,
+            children: [
+              if (_server case final server?
+                  when server.savedCount > 0 && !server.isReceiving)
+                SettingsButton(
+                  label: l10n.reviewNewPhotos,
+                  selected: true,
+                  onPressed: () => _close(review: server.savedPaths),
+                ),
+              SettingsButton(label: l10n.backToSlideshow, onPressed: _close),
+            ],
+          ),
         ],
       ),
     );

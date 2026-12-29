@@ -66,7 +66,8 @@ class PhotoUploadServer extends ChangeNotifier {
   final Future<int?> Function() freeSpace;
 
   /// Called when someone taps "done" on the phone and nothing is being sent.
-  final VoidCallback? onFinished;
+  /// With `review` they want to look through the new photos on the frame.
+  final void Function({required bool review})? onFinished;
 
   final int maxPhotoBytes;
   final int maxVideoBytes;
@@ -85,8 +86,11 @@ class PhotoUploadServer extends ChangeNotifier {
   Future<void> _lastStored = Future.value();
 
   /// Files added since the server was created.
-  int get savedCount => _savedCount;
-  int _savedCount = 0;
+  int get savedCount => _savedPaths.length;
+
+  /// Where these files are.
+  Set<String> get savedPaths => Set.unmodifiable(_savedPaths);
+  final Set<String> _savedPaths = {};
 
   /// Files that were already on the frame.
   int get duplicateCount => _duplicateCount;
@@ -177,9 +181,9 @@ class PhotoUploadServer extends ChangeNotifier {
           await _sendResult(request, await _check(_nameOf(request), size ?? -1));
         case 'POST files':
           await _sendResult(request, await _receive(request));
-        case 'POST done':
+        case 'POST done' || 'POST review':
           await _respond(request, HttpStatus.noContent);
-          if (!isReceiving) onFinished?.call();
+          if (!isReceiving) onFinished?.call(review: path.last == 'review');
         default:
           await _respond(request, HttpStatus.notFound);
       }
@@ -256,7 +260,6 @@ class PhotoUploadServer extends ChangeNotifier {
       if (modified != null) await _setDate(part, modified);
 
       final result = await _store(part, name, size);
-      if (result == UploadResult.saved) _savedCount++;
       if (result == UploadResult.duplicate) _duplicateCount++;
       return result;
     } on FileSystemException catch (e) {
@@ -338,6 +341,7 @@ class PhotoUploadServer extends ChangeNotifier {
       final path = _freePath(name);
       part.renameSync(path);
       sameSize.add(path);
+      _savedPaths.add(path);
       return UploadResult.saved;
     });
     _lastStored = result.then((_) {}, onError: (_) {});

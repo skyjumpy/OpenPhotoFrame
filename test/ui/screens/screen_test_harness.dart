@@ -58,6 +58,9 @@ class FakePhotoService extends ChangeNotifier implements PhotoService {
   bool get isShowingNewPhoto => false;
 
   @override
+  bool get isReviewing => false;
+
+  @override
   PhotoEntry? nextNewPhoto() => null;
 
   @override

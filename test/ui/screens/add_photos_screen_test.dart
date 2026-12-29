@@ -23,6 +23,7 @@ class _Storage extends Fake implements StorageProvider {
 void main() {
   late Directory folder;
   InternetAddress? wifi;
+  Set<String>? result;
 
   setUp(() {
     setUpScreenTest();
@@ -57,11 +58,14 @@ void main() {
       ),
     );
     unawaited(
-      tester.state<NavigatorState>(find.byType(Navigator)).push(
-        MaterialPageRoute<void>(
-          builder: (_) => AddPhotosScreen(findAddress: () async => wifi),
-        ),
-      ),
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<Set<String>>(
+              builder: (_) => AddPhotosScreen(findAddress: () async => wifi),
+            ),
+          )
+          .then((value) => result = value),
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -135,6 +139,28 @@ void main() {
 
     expect(find.byType(AddPhotosScreen), findsNothing);
     expect(await isReachable(tester, address), isFalse);
+  });
+
+  testWidgets('offers to look through the new photos', (tester) async {
+    await open(tester);
+    expect(find.text('Look through new photos'), findsNothing);
+    await post(tester, shownAddress(tester)!, '/files?name=a.png', testPng);
+    await tester.tap(find.text('Look through new photos'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(find.byType(AddPhotosScreen), findsNothing);
+    expect(result, {'${folder.path}/a.png'});
+  });
+
+  testWidgets('the phone can start the review of its photos', (tester) async {
+    await open(tester);
+    final address = shownAddress(tester)!;
+    await post(tester, address, '/files?name=a.png', testPng);
+    await post(tester, address, '/review', const []);
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(find.byType(AddPhotosScreen), findsNothing);
+    expect(result, {'${folder.path}/a.png'});
   });
 
   testWidgets('closes by itself, and the page with it', (tester) async {

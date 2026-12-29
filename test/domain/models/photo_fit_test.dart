@@ -37,7 +37,7 @@ void main() {
     expect(canChoose(4 / 3), isTrue);
     expect(canChoose(1.05), isTrue);
     expect(canChoose(16 / 9), isFalse);
-    expect(canChoose(3 / 4), isFalse);
+    expect(canChoose(3 / 4), isTrue);
     expect(canChoose(null), isFalse);
   });
 }

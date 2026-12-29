@@ -44,6 +44,9 @@ class _Repository implements PhotoRepository {
   Future<void> initialize() async {}
 
   @override
+  Future<void> refresh() async {}
+
+  @override
   Future<void> reinitialize() async {}
 
   @override
