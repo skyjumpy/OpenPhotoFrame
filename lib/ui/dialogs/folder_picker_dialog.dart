@@ -133,6 +133,20 @@ class _FolderPickerState extends State<_FolderPicker> {
     final atRoot = path != null && widget.roots.contains(path);
     final canGoUp = path != null && (!atRoot || widget.roots.length > 1);
     final iconSize = 36 * s;
+    final rows = [
+      if (canGoUp)
+        SettingsRow(
+          title: l10n.folderUp,
+          onTap: () => _open(atRoot ? null : _parentOf(path)),
+          control: Icon(Icons.arrow_upward, size: iconSize),
+        ),
+      for (final folder in _folders)
+        SettingsRow(
+          title: path == null ? folder : _nameOf(folder),
+          onTap: () => _open(folder),
+          control: Icon(Icons.chevron_right, size: iconSize),
+        ),
+    ];
 
     return Padding(
       padding: EdgeInsets.all(32 * s),
@@ -162,23 +176,13 @@ class _FolderPickerState extends State<_FolderPicker> {
                     color: SettingsColors.background,
                     borderRadius: BorderRadius.circular(24 * s),
                     clipBehavior: Clip.antiAlias,
-                    child: ListView(
+                    child: ListView.separated(
                       // Starts at the top again in every folder
                       key: ValueKey(path),
-                      children: [
-                        if (canGoUp)
-                          SettingsRow(
-                            title: l10n.folderUp,
-                            onTap: () => _open(atRoot ? null : _parentOf(path)),
-                            control: Icon(Icons.arrow_upward, size: iconSize),
-                          ),
-                        for (final folder in _folders)
-                          SettingsRow(
-                            title: path == null ? folder : _nameOf(folder),
-                            onTap: () => _open(folder),
-                            control: Icon(Icons.chevron_right, size: iconSize),
-                          ),
-                      ],
+                      itemCount: rows.length,
+                      itemBuilder: (_, index) => rows[index],
+                      separatorBuilder: (_, _) =>
+                          Divider(height: 1, indent: 32 * s, endIndent: 32 * s),
                     ),
                   ),
           ),
