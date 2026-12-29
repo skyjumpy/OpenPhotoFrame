@@ -790,4 +790,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get addPhotosNotWritable =>
       'The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage.';
+
+  @override
+  String get addPhotosAppHint =>
+      'On Android phones it is even easier with the app “Send to frame”. The page behind the code helps to set it up.';
+
+  @override
+  String get phoneApp => 'App “Send to frame”';
+
+  @override
+  String get phoneAppSubtitle =>
+      'Connected phones can send photos at any time. Disconnecting applies to all phones.';
+
+  @override
+  String get phoneAppDisconnect => 'Disconnect all';
 }

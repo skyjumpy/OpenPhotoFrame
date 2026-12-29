@@ -797,4 +797,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get addPhotosNotWritable =>
       'Die App darf im Fotoordner nichts speichern. Wähle in den Einstellungen einen anderen Ordner oder erlaube der App den Zugriff auf den Speicher.';
+
+  @override
+  String get addPhotosAppHint =>
+      'Auf Android-Handys geht es noch einfacher mit der App „An Rahmen senden“. Die Seite hinter dem Code hilft beim Einrichten.';
+
+  @override
+  String get phoneApp => 'App „An Rahmen senden“';
+
+  @override
+  String get phoneAppSubtitle =>
+      'Verbundene Handys können jederzeit Fotos senden. Trennen gilt für alle Handys.';
+
+  @override
+  String get phoneAppDisconnect => 'Alle trennen';
 }

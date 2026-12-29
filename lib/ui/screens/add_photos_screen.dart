@@ -11,6 +11,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../domain/interfaces/storage_provider.dart';
 import '../../infrastructure/services/home_network.dart';
 import '../../infrastructure/services/native_storage_service.dart';
+import '../../infrastructure/services/phone_app_receiver.dart';
 import '../../infrastructure/services/photo_upload_server.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/settings_controls.dart';
@@ -87,10 +88,14 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
       return;
     }
 
+    final phoneApp = context.read<PhoneAppReceiver?>();
     _server = PhotoUploadServer(
       folder: folder,
       page: page,
       freeSpace: () => NativeStorageService.getFreeSpace(folder.path),
+      onConnect: phoneApp == null
+          ? null
+          : () async => phoneApp.connect(await widget.findAddress()),
       onFinished: ({required review}) {
         final paths = _server?.savedPaths ?? const {};
         _close(review: review && paths.isNotEmpty ? paths : null);
@@ -258,6 +263,7 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
             l10n.addPhotosStepChoose,
           ].indexed)
             _buildStep(index + 1, text, s),
+          SettingsHint(l10n.addPhotosAppHint),
           SizedBox(height: 16 * s),
           // Keeps its height, so that nothing jumps when photos arrive
           ConstrainedBox(

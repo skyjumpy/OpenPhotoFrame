@@ -373,5 +373,9 @@
     }
   },
   "addPhotosNoWifi": "The frame is not connected to Wi-Fi. The code appears here as soon as it is.",
-  "addPhotosNotWritable": "The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage."
+  "addPhotosNotWritable": "The app may not save anything in the photo folder. Choose another folder in the settings, or allow the app to use the storage.",
+  "addPhotosAppHint": "On Android phones it is even easier with the app “Send to frame”. The page behind the code helps to set it up.",
+  "phoneApp": "App “Send to frame”",
+  "phoneAppSubtitle": "Connected phones can send photos at any time. Disconnecting applies to all phones.",
+  "phoneAppDisconnect": "Disconnect all"
 }
