@@ -22,7 +22,8 @@ const addPhotosIdleTimeout = Duration(minutes: 5);
 /// Shows a QR code with which phones on the same Wi-Fi can send photos. The
 /// upload page is only available while this screen is open.
 ///
-/// Returns true if the user wants to look through the new photos.
+/// Returns the paths of the photos that have arrived if the user wants to look
+/// through them.
 class AddPhotosScreen extends StatefulWidget {
   const AddPhotosScreen({super.key, this.findAddress = findHomeAddress});
 
@@ -151,7 +152,7 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
     _idleTimer = Timer(addPhotosIdleTimeout, _close);
   }
 
-  void _close({bool review = false}) {
+  void _close({Set<String>? review}) {
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
       Navigator.of(context).pop(review);
     }
@@ -270,7 +271,7 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
                 SettingsButton(
                   label: l10n.reviewNewPhotos,
                   selected: true,
-                  onPressed: () => _close(review: true),
+                  onPressed: () => _close(review: server.savedPaths),
                 ),
               SettingsButton(label: l10n.backToSlideshow, onPressed: _close),
             ],

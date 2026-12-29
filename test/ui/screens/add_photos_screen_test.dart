@@ -23,7 +23,7 @@ class _Storage extends Fake implements StorageProvider {
 void main() {
   late Directory folder;
   InternetAddress? wifi;
-  bool? result;
+  Set<String>? result;
 
   setUp(() {
     setUpScreenTest();
@@ -61,7 +61,7 @@ void main() {
       tester
           .state<NavigatorState>(find.byType(Navigator))
           .push(
-            MaterialPageRoute<bool>(
+            MaterialPageRoute<Set<String>>(
               builder: (_) => AddPhotosScreen(findAddress: () async => wifi),
             ),
           )
@@ -149,7 +149,7 @@ void main() {
     await tester.pumpAndSettle();
     await settle(tester);
     expect(find.byType(AddPhotosScreen), findsNothing);
-    expect(result, isTrue);
+    expect(result, {'${folder.path}/a.png'});
   });
 
   testWidgets('closes by itself, and the page with it', (tester) async {

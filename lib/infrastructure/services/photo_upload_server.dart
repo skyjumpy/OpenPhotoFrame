@@ -85,8 +85,11 @@ class PhotoUploadServer extends ChangeNotifier {
   Future<void> _lastStored = Future.value();
 
   /// Files added since the server was created.
-  int get savedCount => _savedCount;
-  int _savedCount = 0;
+  int get savedCount => _savedPaths.length;
+
+  /// Where these files are.
+  Set<String> get savedPaths => Set.unmodifiable(_savedPaths);
+  final Set<String> _savedPaths = {};
 
   /// Files that were already on the frame.
   int get duplicateCount => _duplicateCount;
@@ -256,7 +259,6 @@ class PhotoUploadServer extends ChangeNotifier {
       if (modified != null) await _setDate(part, modified);
 
       final result = await _store(part, name, size);
-      if (result == UploadResult.saved) _savedCount++;
       if (result == UploadResult.duplicate) _duplicateCount++;
       return result;
     } on FileSystemException catch (e) {
@@ -338,6 +340,7 @@ class PhotoUploadServer extends ChangeNotifier {
       final path = _freePath(name);
       part.renameSync(path);
       sameSize.add(path);
+      _savedPaths.add(path);
       return UploadResult.saved;
     });
     _lastStored = result.then((_) {}, onError: (_) {});

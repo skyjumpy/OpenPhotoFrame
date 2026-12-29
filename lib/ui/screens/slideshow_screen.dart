@@ -754,11 +754,12 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
   }
 
   /// Stops the slideshow and shows the photo that arrived last. From there the
-  /// user can go through the earlier ones.
-  Future<void> _startReview() async {
+  /// user can go through the earlier ones. With [only], just the photos at these
+  /// paths are shown.
+  Future<void> _startReview({Set<String>? only}) async {
     if (!mounted) return;
     final service = context.read<PhotoService>();
-    await service.startReview();
+    await service.startReview(only: only);
     if (!mounted) return;
     _stopTimer();
     _releasePrepared();
@@ -882,14 +883,14 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
     );
   }
 
-  /// Shows the QR code for sending photos from a phone, and then the new photos
-  /// if the user wants to look through them.
+  /// Shows the QR code for sending photos from a phone, and then the photos
+  /// that were sent, if the user wants to look through them.
   Future<void> _openAddPhotos() async {
     if (!mounted) return;
     final review = await Navigator.of(context).push(
-      MaterialPageRoute<bool>(builder: (context) => const AddPhotosScreen()),
+      MaterialPageRoute<Set<String>>(builder: (context) => const AddPhotosScreen()),
     );
-    if (review ?? false) await _startReview();
+    if (review != null) await _startReview(only: review);
   }
 
   void _openSettings() {
@@ -1439,6 +1440,7 @@ class _SlideshowScreenState extends State<SlideshowScreen> with TickerProviderSt
           if (service.isReviewing)
             PhotoReviewBar(
               arrival: service.arrivalOf(_slides.last.photo),
+              isLast: service.peekNextPhoto() == null,
               canMove: _photosOnScreen.any(
                 (photo) => _canMove(_slides.last, photo, config),
               ),

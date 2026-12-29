@@ -411,14 +411,18 @@ class PhotoService extends ChangeNotifier {
   /// From now on [nextPhoto] and [previousPhoto] go through all photos by the
   /// time they arrived, the latest first, and return null at either end. The
   /// normal order is not touched and continues after [endReview].
-  Future<void> startReview() async {
+  ///
+  /// With [only], just the photos at these paths are part of the review.
+  Future<void> startReview({Set<String>? only}) async {
     // Photos sent a moment ago may not have been found yet
     await _repository.refresh();
-    final photos = _repository.photos;
+    final photos = _repository.photos
+        .where((photo) => only?.contains(photo.file.path) ?? true)
+        .toList();
     final arrivals = await readArrivals([for (final p in photos) p.file.path]);
     _isShowingNewPhoto = false;
     // The photos may have changed in the meantime
-    _review = PhotoReview(photos, arrivals, readShape: _readShape)
+    _review = PhotoReview(photos, arrivals, readShape: _readShape, only: only)
       ..update(_repository.photos);
   }
 

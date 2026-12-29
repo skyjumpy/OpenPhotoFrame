@@ -58,6 +58,22 @@ void main() {
     expect([_name(r.next()), _name(r.next())], ['c', 'a']);
   });
 
+  test('can be limited to the photos of one upload', () {
+    final [a, b, c] = [_photo('a'), _photo('b'), _photo('c')];
+    final r = PhotoReview(
+      [b],
+      [DateTime(2026)],
+      readShape: (_) async {},
+      only: {b.file.path, c.file.path},
+    );
+    expect(_name(r.next()), 'b');
+    r.update([a, b, _photo('d')]);
+    expect(r.peekNext(), isNull);
+    r.update([a, b, c]); // Of this upload, but found late
+    expect(_name(r.next()), 'c');
+    expect(r.next(), isNull);
+  });
+
   test('pairs portrait photos nearby, each photo is shown once', () async {
     final r = review([
       _photo('p3', aspectRatio: 0.75),

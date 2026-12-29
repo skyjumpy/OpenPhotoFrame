@@ -10,12 +10,16 @@ class PhotoReviewBar extends StatelessWidget {
   const PhotoReviewBar({
     super.key,
     required this.arrival,
+    required this.isLast,
     required this.canMove,
     required this.onDone,
   });
 
   /// When the photo on screen arrived, if that is known.
   final DateTime? arrival;
+
+  /// True if no other photo comes after this one.
+  final bool isLast;
 
   /// True if a photo on screen can be moved up and down.
   final bool canMove;
@@ -61,7 +65,9 @@ class PhotoReviewBar extends StatelessWidget {
                               ),
                             SettingsHint(
                               [
-                                l10n.reviewSwipeSideways,
+                                isLast
+                                    ? l10n.reviewLastPhoto
+                                    : l10n.reviewSwipeSideways,
                                 if (canMove) l10n.reviewSwipeUpDown,
                               ].join('\n'),
                             ),

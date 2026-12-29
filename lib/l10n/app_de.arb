@@ -331,6 +331,7 @@
     }
   },
   "reviewSwipeSideways": "Seitlich wischen: nächstes Foto",
+  "reviewLastPhoto": "Das ist das letzte Foto",
   "reviewSwipeUpDown": "Hoch oder runter wischen: Ausschnitt verschieben",
   "reviewDone": "Fertig",
   "addPhotos": "Fotos hinzufügen",

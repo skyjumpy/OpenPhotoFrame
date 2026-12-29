@@ -24,12 +24,15 @@ class _Step {
 
 /// Goes through the photos by the time they arrived, the latest first.
 class PhotoReview {
-  /// [arrivals] has the time of each of the [photos].
+  /// [arrivals] has the time of each of the [photos]. With [only], photos that
+  /// arrive later are left out unless they are at one of these paths.
   PhotoReview(
     List<PhotoEntry> photos,
     List<DateTime> arrivals, {
     required Future<void> Function(PhotoEntry) readShape,
-  }) : _readShape = readShape {
+    Set<String>? only,
+  }) : _readShape = readShape,
+       _only = only {
     for (final (index, photo) in photos.indexed) {
       _arrivals[photo.file.path] = arrivals[index];
     }
@@ -42,6 +45,7 @@ class PhotoReview {
   static const _partnerSearch = 10;
 
   final Future<void> Function(PhotoEntry) _readShape;
+  final Set<String>? _only;
   final Map<String, DateTime> _arrivals = {};
   final List<PhotoEntry> _waiting = []; // Not reached yet
   final List<_Step> _steps = [];
@@ -129,6 +133,7 @@ class PhotoReview {
 
     final arrived = photos
         .where((photo) => !_arrivals.containsKey(photo.file.path))
+        .where((photo) => _only?.contains(photo.file.path) ?? true)
         .toList();
     if (arrived.isEmpty) return;
     for (final photo in arrived) {

@@ -362,6 +362,7 @@
     }
   },
   "reviewSwipeSideways": "Swipe sideways: next photo",
+  "reviewLastPhoto": "This is the last photo",
   "reviewSwipeUpDown": "Swipe up or down: move the photo",
   "reviewDone": "Done",
   "addPhotos": "Add photos",
