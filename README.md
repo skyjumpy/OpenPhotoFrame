@@ -131,7 +131,7 @@ Available settings:
 | Fill the screen with landscape photos | Crops landscape photos evenly around the center. Square and portrait photos are always shown whole. Can be changed for a single photo by holding a finger on it |
 | Font | Font of the photo info: the standard font, Rouge Script, Playwrite Österreich (Austrian school cursive), Courgette or Playwrite Grundschrift (German school print) |
 | Portrait photos in pairs | Shows two portrait photos side by side on a landscape screen. Off by default |
-| Photo source | Photos on the device, the app folder, or Nextcloud/WebDAV |
+| Photo source | A folder you choose in the app (for example one filled by Syncthing), photos on the device, the app folder, or Nextcloud/WebDAV |
 | Sync Interval | Auto-sync frequency (disabled, or 5-60 min) |
 | Delete Orphaned Files | Remove local photos deleted from server |
 

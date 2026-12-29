@@ -103,6 +103,17 @@
     }
   },
   "selectPhotoFolder": "Foto-Ordner auswählen",
+  "folderUp": "Eine Ebene höher",
+  "folderUse": "Diesen Ordner verwenden",
+  "folderUnreadable": "Dieser Ordner lässt sich nicht lesen.",
+  "folderPhotoCount": "{count, plural, =0{Keine Bilder direkt in diesem Ordner} =1{1 Bild direkt in diesem Ordner} other{{count} Bilder direkt in diesem Ordner}}. Bilder in Unterordnern werden auch gezeigt.",
+  "@folderPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   
   "nextcloudPublicShareUrl": "Nextcloud öffentlicher Freigabe-Link",
   "nextcloudUrlHint": "https://cloud.example.com/s/abc123",

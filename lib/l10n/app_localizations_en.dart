@@ -284,6 +284,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectPhotoFolder => 'Select Photo Folder';
 
   @override
+  String get folderUp => 'One level up';
+
+  @override
+  String get folderUse => 'Use this folder';
+
+  @override
+  String get folderUnreadable => 'This folder can\'t be read.';
+
+  @override
+  String folderPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos directly in this folder',
+      one: '1 photo directly in this folder',
+      zero: 'No photos directly in this folder',
+    );
+    return '$_temp0. Photos in its subfolders are shown too.';
+  }
+
+  @override
   String get nextcloudPublicShareUrl => 'Nextcloud Public Share URL';
 
   @override

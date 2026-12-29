@@ -127,6 +127,17 @@
     }
   },
   "selectPhotoFolder": "Select Photo Folder",
+  "folderUp": "One level up",
+  "folderUse": "Use this folder",
+  "folderUnreadable": "This folder can't be read.",
+  "folderPhotoCount": "{count, plural, =0{No photos directly in this folder} =1{1 photo directly in this folder} other{{count} photos directly in this folder}}. Photos in its subfolders are shown too.",
+  "@folderPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   
   "nextcloudPublicShareUrl": "Nextcloud Public Share URL",
   "nextcloudUrlHint": "https://cloud.example.com/s/abc123",

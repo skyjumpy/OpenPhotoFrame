@@ -284,6 +284,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String get selectPhotoFolder => 'Foto-Ordner auswählen';
 
   @override
+  String get folderUp => 'Eine Ebene höher';
+
+  @override
+  String get folderUse => 'Diesen Ordner verwenden';
+
+  @override
+  String get folderUnreadable => 'Dieser Ordner lässt sich nicht lesen.';
+
+  @override
+  String folderPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bilder direkt in diesem Ordner',
+      one: '1 Bild direkt in diesem Ordner',
+      zero: 'Keine Bilder direkt in diesem Ordner',
+    );
+    return '$_temp0. Bilder in Unterordnern werden auch gezeigt.';
+  }
+
+  @override
   String get nextcloudPublicShareUrl => 'Nextcloud öffentlicher Freigabe-Link';
 
   @override
