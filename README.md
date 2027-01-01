@@ -153,6 +153,29 @@ Some Android devices (especially Huawei with EMUI) don't allow disabling the loc
 adb shell locksettings set-disabled true
 ```
 
+### 🔑 Permissions on Android 10 and newer
+
+Newer versions of Android restrict what an app may do in shared folders and while it is in the background. The app asks for these permissions or offers them in the settings. On frames without the matching settings pages, grant them via ADB:
+
+```bash
+# Android 11 and newer: receive, replace and delete photos
+adb shell appops set --uid io.github.skyjumpy.openphotoframe MANAGE_EXTERNAL_STORAGE allow
+# Open after switching on, in the morning and after updates
+adb shell appops set io.github.skyjumpy.openphotoframe SYSTEM_ALERT_WINDOW allow
+# Install updates from within the app
+adb shell appops set io.github.skyjumpy.openphotoframe REQUEST_INSTALL_PACKAGES allow
+# See the photos, and the place where they were taken (Android 10 to 12)
+adb shell pm grant io.github.skyjumpy.openphotoframe android.permission.READ_EXTERNAL_STORAGE
+adb shell pm grant io.github.skyjumpy.openphotoframe android.permission.ACCESS_MEDIA_LOCATION
+```
+
+Some frames with Android 11 still use the old storage system (`adb shell getprop persist.sys.fuse` prints `false`) and ignore the first command. If the app can't use the photo folder there, also run this and restart the app. It relies on `REQUEST_INSTALL_PACKAGES` from above:
+
+```bash
+adb shell pm grant io.github.skyjumpy.openphotoframe android.permission.WRITE_EXTERNAL_STORAGE
+adb shell am force-stop io.github.skyjumpy.openphotoframe
+```
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a pull request.

@@ -27,7 +27,7 @@ typedef MetadataBatchReader =
 /// The results are kept in a file, so that every photo is read only once.
 class PhotoMetadataIndex {
   PhotoMetadataIndex({AppStateFile? cache, MetadataBatchReader? readBatch})
-    : _cache = cache ?? AppStateFile('photo_metadata.json'),
+    : _cache = cache ?? AppStateFile(_cacheName),
       _readBatch = readBatch ?? _readInIsolate;
 
   /// Few enough to need little memory, enough to make up for the isolate.
@@ -36,6 +36,10 @@ class PhotoMetadataIndex {
   /// After this many photos the results are saved, so that a restart does not
   /// begin from scratch.
   static const _saveEvery = 200;
+
+  /// The first version may lack places, because the app did not have the
+  /// permission to see them on Android 10 and newer.
+  static const _cacheName = 'photo_metadata_2.json';
 
   final AppStateFile _cache;
   final MetadataBatchReader _readBatch;

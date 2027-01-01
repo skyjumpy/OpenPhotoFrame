@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import '../../domain/interfaces/photo_repository.dart';
 import '../../domain/interfaces/metadata_provider.dart';
@@ -292,10 +291,10 @@ class HybridPhotoRepository implements PhotoRepository {
     try {
       await file.delete();
     } on FileSystemException {
-      // Shared folders need a permission on Android 10 and older. Ask for it
-      // only now, because the app's own folder works without.
+      // Shared folders need a permission. Ask for it only now, because the
+      // app's own folder works without.
       if (!Platform.isAndroid) rethrow;
-      if (!await Permission.storage.request().isGranted) rethrow;
+      await requestFileAccess();
       await file.delete();
     }
   }

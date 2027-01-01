@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -13,6 +12,7 @@ import '../../infrastructure/services/home_network.dart';
 import '../../infrastructure/services/native_storage_service.dart';
 import '../../infrastructure/services/phone_app_receiver.dart';
 import '../../infrastructure/services/photo_upload_server.dart';
+import '../../infrastructure/services/shared_photo_folders.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/settings_controls.dart';
 
@@ -106,26 +106,21 @@ class _AddPhotosScreenState extends State<AddPhotosScreen>
     if (mounted) setState(() => _isLoading = false);
   }
 
-  /// Shared folders need a permission on Android 10 and older.
+  /// Shared folders need a permission.
   Future<bool> _ensureWritable(Directory folder) async {
-    if (await _isWritable(folder)) return true;
-    if (!Platform.isAndroid) return false;
-    return await Permission.storage.request().isGranted &&
-        await _isWritable(folder);
-  }
-
-  Future<bool> _isWritable(Directory folder) async {
-    // Named like an unfinished file of Syncthing, which it does not send
-    final test = File('${folder.path}/.syncthing.openphotoframe-test.tmp');
     try {
       await folder.create(recursive: true);
-      await test.create();
-      await test.delete();
-      return true;
     } on FileSystemException catch (e) {
-      _log.warning('Cannot write to ${folder.path}', e);
-      return false;
+      _log.warning('Cannot create ${folder.path}', e);
     }
+    if (canWriteTo(folder)) return true;
+    if (!Platform.isAndroid) return false;
+    try {
+      await requestFileAccess();
+    } on PlatformException catch (e) {
+      _log.warning('Cannot ask for access to files', e);
+    }
+    return canWriteTo(folder);
   }
 
   /// Follows the Wi-Fi: opens the page, moves it to a new address, or closes it

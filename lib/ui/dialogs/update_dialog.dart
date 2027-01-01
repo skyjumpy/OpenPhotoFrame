@@ -240,5 +240,6 @@ class _UpdatePanel extends StatelessWidget {
         UpdateProblem.notNewer => l10n.updateProblemNotNewer,
         UpdateProblem.cancelled => l10n.updateProblemCancelled,
         UpdateProblem.install => l10n.updateProblemInstall,
+        UpdateProblem.refused => l10n.updateProblemRefused,
       };
 }

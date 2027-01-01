@@ -804,4 +804,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneAppDisconnect => 'Disconnect all';
+
+  @override
+  String get allow => 'Allow';
+
+  @override
+  String get openByItself => 'Open by itself';
+
+  @override
+  String get openByItselfSubtitle =>
+      'Android blocks this so far. The slideshow needs it to open after switching on, in the morning and after updates. Android calls it “Display over other apps”.';
+
+  @override
+  String get fileAccess => 'Receive and delete photos';
+
+  @override
+  String get fileAccessSubtitle =>
+      'Android only lets the app look at the photos so far. Allow access to all files.';
+
+  @override
+  String get permissionPageMissing =>
+      'This device has no settings page for that. The permission can be granted from a computer with ADB, see the README on GitHub.';
+
+  @override
+  String get updateProblemRefused =>
+      'The manufacturer of this device blocks the installation of apps, also as root. This update can only be installed from a computer.';
+
+  @override
+  String get fileAccessStillMissing =>
+      'The app still can’t change anything in the photo folder. Restart the frame. If that doesn’t help, see the README on GitHub.';
 }

@@ -113,6 +113,18 @@ void main() {
     expect(find.textContaining('INSUFFICIENT_STORAGE'), findsOneWidget);
   });
 
+  testWidgets('says so if the manufacturer refuses all apps', (tester) async {
+    native.rooted = true;
+    await open(
+      tester,
+      (c) => showUpdateDialog(c, _info('1.12.1-dev.23'), service),
+    );
+    service.show(UpdatePhase.idle, UpdateProblem.refused);
+    await tester.pump();
+    expect(find.textContaining('manufacturer'), findsOneWidget);
+    expect(find.text('Install as root'), findsNothing);
+  });
+
   testWidgets('returns the chosen test version', (tester) async {
     UpdateInfo? picked;
     await open(tester, (c) async {

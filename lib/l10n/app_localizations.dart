@@ -1447,6 +1447,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Disconnect all'**
   String get phoneAppDisconnect;
+
+  /// No description provided for @allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allow;
+
+  /// No description provided for @openByItself.
+  ///
+  /// In en, this message translates to:
+  /// **'Open by itself'**
+  String get openByItself;
+
+  /// No description provided for @openByItselfSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Android blocks this so far. The slideshow needs it to open after switching on, in the morning and after updates. Android calls it “Display over other apps”.'**
+  String get openByItselfSubtitle;
+
+  /// No description provided for @fileAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive and delete photos'**
+  String get fileAccess;
+
+  /// No description provided for @fileAccessSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Android only lets the app look at the photos so far. Allow access to all files.'**
+  String get fileAccessSubtitle;
+
+  /// No description provided for @permissionPageMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no settings page for that. The permission can be granted from a computer with ADB, see the README on GitHub.'**
+  String get permissionPageMissing;
+
+  /// No description provided for @updateProblemRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The manufacturer of this device blocks the installation of apps, also as root. This update can only be installed from a computer.'**
+  String get updateProblemRefused;
+
+  /// No description provided for @fileAccessStillMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The app still can’t change anything in the photo folder. Restart the frame. If that doesn’t help, see the README on GitHub.'**
+  String get fileAccessStillMissing;
 }
 
 class _AppLocalizationsDelegate

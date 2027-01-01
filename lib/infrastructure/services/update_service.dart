@@ -53,6 +53,9 @@ enum UpdateProblem {
   notNewer,
   cancelled,
   install,
+
+  /// The manufacturer allows no installations at all.
+  refused,
 }
 
 /// Presents an update to the user. Completes when the user is done with it.
@@ -310,7 +313,9 @@ class UpdateService extends ChangeNotifier with WidgetsBindingObserver {
         problem = switch (result.outcome) {
           InstallOutcome.installed => null,
           InstallOutcome.cancelled => UpdateProblem.cancelled,
-          InstallOutcome.failed => UpdateProblem.install,
+          InstallOutcome.failed => result.isRefusedByManufacturer
+              ? UpdateProblem.refused
+              : UpdateProblem.install,
         };
         details = result.message;
       }
