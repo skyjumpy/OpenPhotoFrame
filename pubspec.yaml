@@ -69,7 +69,8 @@ dev_dependencies:
   video_player_platform_interface: ^6.9.0
 
 flutter_launcher_icons:
-  android: true
+  # Android has its own picture (mipmap folders), which this tool would overwrite
+  android: false
   ios: true
   image_path: "assets/icon.png"
   min_sdk_android: 21
