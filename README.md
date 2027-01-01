@@ -99,7 +99,9 @@ To update the app icon, replace `assets/icon.png` with your new icon (recommende
 dart run flutter_launcher_icons
 cp assets/icon.png fastlane/metadata/android/en-US/images/icon.png
 ```
-This generates icons for all platforms (Android, iOS, Web, Windows, macOS, Linux) and updates the F-Droid metadata.
+This generates the icons for iOS, Web, Windows, macOS and Linux and updates the F-Droid metadata.
+
+The Android icon is a separate picture. It is in the `mipmap` folders under `android/app/src/main/res` and, for the phone app, `phone/android/app/src/main/res`: `ic_launcher_foreground.png` (108dp, of which launchers show the middle 72dp) and `ic_launcher.png` (Android 7).
 
 ### Architecture
 The app follows a **Local First** architecture with clean separation of concerns:
